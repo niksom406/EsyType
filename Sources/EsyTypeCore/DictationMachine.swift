@@ -25,17 +25,17 @@ public struct DictationMachine: Equatable, Sendable {
         case discardTranscription
     }
 
-    /// Shorter holds are taps, not dictation.
-    public static let minimumHold: TimeInterval = 0.3
-    /// Two taps of the hold key this close together (release to press) latch hands-free, or stop it.
+    /// Shorter holds are taps, not dictation (the Windows rule).
+    public static let minimumHold: TimeInterval = 0.4
+    /// Two taps of the hold key this close together (release to press) latch hands-free; one tap stops it.
     public static let doubleTapWindow: TimeInterval = 0.4
 
     public private(set) var state = State.idle
     /// Settings ▸ Shortcuts ▸ double-tap. Off: taps are ignored, as before.
     public var doubleTap = true
     private var lastTapEnd: TimeInterval?
-    /// The key-up of the press that latched or stopped hands-free is not a tap.
-    private var ignoreHoldUp = false
+    /// When the hold key went down during hands-free; nil once it stops being a lone tap (another key, or the latching press).
+    private var tapStart: TimeInterval?
 
     public init() {}
 
@@ -46,7 +46,6 @@ public struct DictationMachine: Equatable, Sendable {
                 state = .recording(.handsFree, since: time)
                 return .startRecording(.handsFree)
             }
-            ignoreHoldUp = false
             state = .recording(.hold, since: time)
             return .startRecording(.hold)
         case (.idle, .togglePressed(let time)):
@@ -62,12 +61,16 @@ public struct DictationMachine: Equatable, Sendable {
             state = .transcribing
             return .stopAndTranscribe
         case (.recording(.handsFree, _), .holdKeyDown(let time)):
-            guard isDoubleTap(at: time) else { return .none }
+            tapStart = doubleTap ? time : nil
+            return .none
+        case (.recording(.handsFree, _), .otherKeyWhileHeld):
+            tapStart = nil // ⌥E while talking, not a tap
+            return .none
+        case (.recording(.handsFree, _), .holdKeyUp(let time)):
+            guard let start = tapStart, time - start < Self.minimumHold else { return .none }
+            tapStart = nil
             state = .transcribing
             return .stopAndTranscribe
-        case (.recording(.handsFree, _), .holdKeyUp(let time)):
-            if ignoreHoldUp { ignoreHoldUp = false } else { lastTapEnd = time }
-            return .none
         case (.recording(.hold, _), .otherKeyWhileHeld):
             state = .idle
             return .discardRecording
@@ -93,7 +96,7 @@ public struct DictationMachine: Equatable, Sendable {
     private mutating func isDoubleTap(at time: TimeInterval) -> Bool {
         guard doubleTap, let last = lastTapEnd, time - last <= Self.doubleTapWindow else { return false }
         lastTapEnd = nil
-        ignoreHoldUp = true
+        tapStart = nil
         return true
     }
 }

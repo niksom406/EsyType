@@ -1,0 +1,50 @@
+WINDOW «EsyType» sub=AXStandardWindow
+Window [EsyType]
+  Group [Settings sections]
+   StaticText [] =«SETTINGS»
+   Button [General]
+   Button [Shortcuts]
+   Button [Recording]
+   Button [Speech]
+   Button [Models]
+   Button [History & Privacy]
+   Button [Connections] SELECTED
+   Button [Permissions] SELECTED
+   StaticText [] =«ESYTYPE»
+   Button [About]
+   StaticText [] =«EsyType 0.1.0»
+   Image [Speech is recognised on this Mac] help=Speech is recognised on this Mac
+   Heading [Connect your apps]
+   StaticText [] =«Speech is still recognised on this Mac. Connecting an app lets EsyType read from that service over the internet, only when you open this page or press Refresh. Nothing syncs in the background, and you can disconnect at a»
+   StaticText [] =«CALENDAR»
+   StaticText [] =«Google Calendar»
+   StaticText [] =«Google Calendar needs an OAuth client for a Desktop app from your Google Cloud project. EsyType doesn’t include one. See README ▸ Google Calendar to create one, then choose its file here.»
+   Button [Choose Client File…] help=Connect stays unavailable until a Google OAuth client file for a Desktop app is 
+   StaticText [] =«PLANNED»
+   StaticText [] =«Outlook Calendar, Planned — not connected»
+   StaticText [] =«Gmail, Planned — not connected»
+   StaticText [] =«Slack, Planned — not connected»
+   StaticText [] =«Notion, Planned — not connected»
+   StaticText [] =«Fireflies, Planned — not connected»
+   StaticText [] =«AI APPS (MCP)»
+   StaticText [] =«Share calendar with AI apps» DISABLED
+   StaticText [] =«Connect Google Calendar first.» DISABLED
+   CheckBox [Share calendar with AI apps] =«0» DISABLED
+   StaticText [] =«Include event details» DISABLED
+   StaticText [] =«Turn on sharing first.» DISABLED
+   CheckBox [Include event details] =«0» DISABLED
+   StaticText [] =«What AI apps can see now»
+   StaticText [] =«Nothing. AI apps get a message that EsyType isn’t sharing.»
+   StaticText [] =«SET UP AN AI APP»
+   RadioGroup [AI app]
+    RadioButton [Claude Desktop] =«1»
+    RadioButton [Claude Code] =«0»
+    RadioButton [Cursor] =«0»
+   StaticText [] =«In Claude, open Settings ▸ Developer ▸ Edit Config and add this to claude_desktop_config.json (merge with any servers already there). Then quit and reopen Claude.»
+   StaticText [] =«Configuration for Claude Desktop»
+   Button [Copy configuration for Claude Desktop]
+   StaticText [] =«The AI app starts EsyType’s server itself and talks to it directly on this Mac; nothing listens on the network. ChatGPT connects only to remote MCP servers, so it can’t use EsyType yet. Other apps work if they can launch»
+   ScrollBar [] =«0»
+    ValueIndicator [] =«0»
+  Button [Close Settings]
+ StaticText [] =«EsyType»

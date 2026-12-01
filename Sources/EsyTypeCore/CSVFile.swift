@@ -19,6 +19,11 @@ public enum CSVFile {
         }
     }
 
+    /// A .json file, or any file that starts like a JSON list (some exports come as .txt).
+    public static func isJSON(_ data: Data, fileExtension: String) -> Bool {
+        fileExtension.lowercased() == "json" || data.first { !" \n\r\t\u{FEFF}".utf8.contains($0) } == UInt8(ascii: "[")
+    }
+
     /// Reads a file with a header line. `make` turns one row (by column name) into an item, or a reason it's rejected.
     /// `aliases` maps other column names to ours (e.g. the Windows app's "term" → "recognised_text").
     public static func parse<Item>(_ data: Data, required: [String], aliases: [String: String] = [:],

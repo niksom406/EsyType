@@ -39,16 +39,69 @@ kept in **Settings**. History is stored only on your Mac and can be cleared at a
 ## Privacy
 
 - Audio is processed in memory and never saved.
-- The only network use is downloading speech models you choose.
+- Network use: downloading speech models you choose and, only if you connect it, reading your Google Calendar.
+  Dictation never uses the network.
 - Transcripts are never written to logs. History is a local file readable only by your user account.
 - No analytics, no account.
+
+## Google Calendar and AI apps (optional)
+
+**Settings ▸ Connections** can connect Google Calendar (read-only) and let AI apps that run local MCP servers
+(Claude Desktop, Claude Code, Cursor) read your upcoming events. Everything is off until you turn it on.
+
+**For now Google Calendar is listed as planned**, because EsyType doesn't ship its own Google client yet and normal
+users shouldn't have to create one. It appears only on a Mac where a developer has put a client file in place by hand
+(below); a calendar that is already connected stays, so it can always be disconnected.
+
+- **What EsyType reads:** events in the next 7 days from your primary calendar, when you open Connections or press
+  Refresh. Nothing syncs in the background. Events are kept in memory; your Google sign-in is kept in the Keychain.
+- **What AI apps can read:** nothing, unless Google Calendar is connected **and** "Share calendar with AI apps" is on.
+  Then: titles and times only. Location, notes, attendees and meeting links only if you also turn on
+  "Include event details". AI apps can't change your calendar and can't see dictations, History, Dictionary,
+  Snippets, Scratchpad or audio. The shared list is `~/Library/Application Support/EsyType/mcp-calendar.json`.
+- **Disconnect** deletes the sign-in and shared events at once, then asks Google to revoke access.
+
+### Setting up the Google OAuth client (developers only)
+
+EsyType doesn't ship a Google client. To test the connector, you need your own:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create or pick a project and enable the
+   **Google Calendar API**.
+2. Configure the **OAuth consent screen** (Google Auth Platform): app name, support email, and add the scope
+   `https://www.googleapis.com/auth/calendar.events.owned.readonly`. While the app is in Testing, add the Google
+   accounts that will connect as test users. Publishing it for anyone needs Google's verification.
+3. Create an **OAuth client ID** of type **Desktop app** and **Download JSON**.
+4. Put it in place, private to you, then reopen Settings ▸ Connections and press **Connect**:
+   ```bash
+   install -m 600 ~/Downloads/client_secret_*.json ~/Library/Application\ Support/EsyType/google-oauth-client.json
+   ```
+
+Never commit that file.
+
+### Adding EsyType to an AI app
+
+Settings ▸ Connections ▸ Set up an AI app shows the exact text with the path to your copy of EsyType. For an app in
+Applications:
+
+- **Claude Desktop:** Settings ▸ Developer ▸ Edit Config, add to `claude_desktop_config.json`, then restart Claude:
+  ```json
+  { "mcpServers": { "esytype": { "command": "/Applications/EsyType.app/Contents/MacOS/EsyType", "args": ["--mcp"] } } }
+  ```
+- **Claude Code:**
+  ```bash
+  claude mcp add --transport stdio esytype -- /Applications/EsyType.app/Contents/MacOS/EsyType --mcp
+  ```
+- **Cursor:** the same JSON in `~/.cursor/mcp.json`, with `"type": "stdio"`.
+
+ChatGPT connects only to remote MCP servers, so it can't use EsyType's local server.
 
 ## Build from source
 
 Needs macOS 14+ and Apple's Command Line Tools (`xcode-select --install`); Xcode isn't required.
 
 ```bash
-Scripts/build-app.sh        # universal build/EsyType.app
+Scripts/build-app.sh        # universal build/EsyType.app, build number = build time
+Scripts/install-app.sh      # build, then replace /Applications/EsyType.app (old copy to the Trash) and open it
 Scripts/test.sh             # unit tests
 Scripts/make-dmg.sh         # build/EsyType-<version>.dmg
 Scripts/privacy-check.sh    # privacy checks against the running app

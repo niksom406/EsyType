@@ -23,6 +23,25 @@ public struct PasteboardSnapshot {
 }
 
 public enum Clipboard {
+    /// Whether the focused element takes typed text, by its Accessibility role. Roles, not "accepts a selection":
+    /// Chrome reports a settable selection even for a checkbox. Text areas count as they are, because Terminal's
+    /// says its value can't be set. shortcut: a read-only text area counts too; check the paste if that is ever hit.
+    public static func acceptsText(role: String, subrole: String, valueSettable: Bool) -> Bool {
+        guard subrole != kAXSecureTextFieldSubrole else { return false }
+        return switch role {
+        case kAXTextAreaRole: true
+        case kAXTextFieldRole, kAXComboBoxRole: valueSettable
+        default: false
+        }
+    }
+
+    /// Whether a password field has focus. `subrole` is nil when the app doesn't say what has focus (Chrome with
+    /// accessibility asleep); only then does macOS's secure keyboard input decide, because Terminal can switch
+    /// that on for ordinary typing.
+    public static func isPassword(subrole: String?, secureInput: Bool) -> Bool {
+        subrole.map { $0 == kAXSecureTextFieldSubrole } ?? secureInput
+    }
+
     /// Clipboard managers skip these (nspasteboard.org), so dictations don't pile up in their history.
     static let privateTypes = [NSPasteboard.PasteboardType("org.nspasteboard.TransientType"),
                                NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")]

@@ -16,6 +16,10 @@ final class OverlayModel {
     @ObservationIgnored var onCancel: () -> Void = {}
     @ObservationIgnored var onStop: () -> Void = {}
     @ObservationIgnored var onUndo: () -> Void = {}
+    @ObservationIgnored var onCopy: () -> Void = {}
+    @ObservationIgnored var onOriginal: () -> Void = {}
+    /// The typed text differs from what the speech engine heard, so "Use original" is offered.
+    var hasOriginal = false
 }
 
 /// The floating recording pill. A non-activating panel, so the app you are typing in keeps focus.
@@ -26,13 +30,16 @@ final class OverlayController {
     /// ✕ and ■ during a real dictation. The preview handles its own buttons.
     var onCancel: () -> Void = {}
     var onStop: () -> Void = {}
-    /// Undo in the "Typed into …" pill.
+    /// Undo, Copy and Use original in the "Typed into …" pill.
     var onUndo: () -> Void = {}
+    var onCopy: () -> Void = {}
+    var onOriginal: () -> Void = {}
 
     private let model = OverlayModel()
     private lazy var panel = makePanel()
     private var preview: Task<Void, Never>?
     private var clock: Task<Void, Never>?
+    private var hiding: Task<Void, Never>?
 
     init() {
         model.onCancel = { [weak self] in
@@ -45,6 +52,8 @@ final class OverlayController {
         }
         model.onStop = { [weak self] in self?.preview == nil ? self?.onStop() : self?.playPreview(from: 2) }
         model.onUndo = { [weak self] in self?.onUndo() }
+        model.onCopy = { [weak self] in self?.onCopy() }
+        model.onOriginal = { [weak self] in self?.onOriginal() }
     }
 
     // MARK: Real dictation
@@ -79,15 +88,15 @@ final class OverlayController {
     }
 
     /// Shows a final state (copied, error) briefly, then hides.
-    func finish(_ phase: OverlayModel.Phase) {
+    func finish(_ phase: OverlayModel.Phase, hasOriginal: Bool = false) {
+        model.hasOriginal = hasOriginal
         set(phase)
         show()
-        let shown = model.phase
-        Task { [weak self] in
+        hiding = Task { [weak self] in
             // "Typed into …" keeps its Undo button for 60 s, as in the Windows design; a new dictation replaces it.
             let seconds: Double = if case .typed = phase { 60 } else if phase == .copied { 1.6 } else { 2.4 }
             try? await Task.sleep(for: .seconds(seconds))
-            if self?.model.phase == shown { self?.hide() }
+            if !Task.isCancelled { self?.hide() }
         }
     }
 
@@ -139,10 +148,11 @@ final class OverlayController {
     }
 
     private func show() {
+        hiding?.cancel() // an earlier pill's timer never hides this one
         let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
-        if let visible = screen?.visibleFrame {
-            panel.setFrameOrigin(NSPoint(x: visible.midX - panel.frame.width / 2, y: visible.minY + 16))
+        if let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main {
+            // Centred on the screen, not beside a left or right Dock; the capsule's middle is 64 pt up.
+            panel.setFrameOrigin(NSPoint(x: screen.frame.midX - panel.frame.width / 2, y: screen.visibleFrame.minY + 64 - panel.frame.height / 2))
         }
         panel.sharingType = UserDefaults.standard.bool(forKey: Self.hideFromCaptureKey) ? .none : .readOnly
         panel.orderFrontRegardless()
@@ -151,6 +161,7 @@ final class OverlayController {
 
     func hide() {
         clock?.cancel()
+        hiding?.cancel()
         withAnimation(.easeOut(duration: 0.25)) { model.isVisible = false }
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(300))
@@ -173,7 +184,7 @@ final class OverlayController {
     }
 
     private func makePanel() -> NSPanel {
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 560, height: 96),
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 680, height: 148),
                             styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
         panel.isFloatingPanel = true
         panel.level = .statusBar
@@ -181,6 +192,8 @@ final class OverlayController {
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = false // the pill draws its own soft shadow
+        panel.appearance = NSAppearance(named: .darkAqua) // a dark capsule in both themes
+        panel.canHide = false // Hide EsyType must not need unhiding its window to show the pill
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true
         panel.contentView = NSHostingView(rootView: OverlayView(model: model))

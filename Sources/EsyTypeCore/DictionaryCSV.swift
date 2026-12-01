@@ -61,6 +61,7 @@ extension PersonalDictionary {
         }, keeping: { existing, new in
             var updated = new
             updated.id = existing.id
+            updated.uses = existing.uses
             return updated
         })
     }

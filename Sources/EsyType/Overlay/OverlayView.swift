@@ -3,6 +3,7 @@ import SwiftUI
 struct OverlayView: View {
     let model: OverlayModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var copied = false
 
     var body: some View {
         ZStack {
@@ -11,6 +12,7 @@ struct OverlayView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.colorScheme, .dark)
     }
 
     private var pill: some View {
@@ -21,28 +23,19 @@ struct OverlayView: View {
                 CircleButton(label: "Stop and insert", action: model.onStop) {
                     RoundedRectangle(cornerRadius: 2).fill(Brand.recording).frame(width: 9, height: 9)
                 }
-                .background(Brand.glass, in: Circle())
-                .overlay(Circle().stroke(Brand.glassEdge))
             }
             if let cancelLabel {
                 CircleButton(label: cancelLabel, action: model.onCancel) {
                     Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
                 }
-                .background(Brand.glass, in: Circle())
-                .overlay(Circle().stroke(Brand.glassEdge))
             }
         }
         .font(.esy(13, .medium))
         .foregroundStyle(Brand.ink)
         .padding(.leading, 16)
-        .padding(.trailing, cancelLabel == nil ? 18 : 8)
-        .frame(height: 44)
-        // The Windows "glass capsule": translucent tint, a bright edge and a soft top sheen.
-        .background(.ultraThinMaterial, in: Capsule())
-        .background(Brand.glass, in: Capsule())
-        .overlay(Capsule().stroke(Brand.glassEdge))
-        .overlay(Capsule().fill(LinearGradient(colors: [.white.opacity(0.18), .clear], startPoint: .top, endPoint: .center)).allowsHitTesting(false))
-        .shadow(color: .black.opacity(0.28), radius: 20, y: 10)
+        .padding(.trailing, cancelLabel == nil ? 18 : 7)
+        .frame(height: 46)
+        .background { PillGlass() }
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: model.phase)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("EsyType")
@@ -64,10 +57,20 @@ struct OverlayView: View {
             Text("Transcribing…")
         case .typed(let app):
             Text("Typed into \(app)").lineLimit(1)
-            Button("Undo", action: model.onUndo)
-                .buttonStyle(.plain).font(.esy(13, .semibold)).foregroundStyle(Brand.canvas)
-                .padding(.horizontal, 14).frame(height: 32).background(Brand.ink, in: Capsule())
-                .accessibilityHint("Removes the text EsyType just typed")
+            HStack(spacing: 6) {
+                CapsuleButton(title: copied ? "Copied" : "Copy") {
+                    model.onCopy()
+                    copied = true
+                    Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
+                }
+                if model.hasOriginal {
+                    CapsuleButton(title: "Use original", action: model.onOriginal)
+                        .accessibilityHint("Replaces the text with exactly what the speech engine heard")
+                }
+                CapsuleButton(title: "Undo", prominent: true, action: model.onUndo)
+                    .accessibilityHint("Removes the text EsyType just typed")
+            }
+            .fixedSize()
         case .undone:
             Text("Dictation undone")
         case .copied:
@@ -123,7 +126,7 @@ private struct StatusDot: View {
 
     var body: some View {
         Circle().fill(color).frame(width: 8, height: 8)
-            .opacity(pulsing && dim ? 0.4 : 1)
+            .opacity(pulsing && dim ? 0.6 : 1)
             .animation(pulsing ? .easeInOut(duration: 0.8).repeatForever() : .default, value: dim)
             .onAppear { dim = true }
             .accessibilityHidden(true)
@@ -136,9 +139,70 @@ private struct CircleButton<Icon: View>: View {
     @ViewBuilder let icon: Icon
 
     var body: some View {
-        Button(action: action) { icon.frame(width: 28, height: 28).contentShape(Circle()) }
+        Button(action: action) { icon.frame(width: 32, height: 32).background(.white.opacity(0.1), in: Circle()).overlay(Circle().stroke(.white.opacity(0.12))).contentShape(Circle()) }
             .buttonStyle(.plain)
             .accessibilityLabel(label)
             .help(label)
     }
+}
+
+private struct CapsuleButton: View {
+    let title: String
+    var prominent = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.esy(13, .semibold)).foregroundStyle(prominent ? Brand.canvas : Brand.ink)
+                .padding(.horizontal, 13).frame(height: 32)
+                .background(prominent ? Brand.ink : .white.opacity(0.12), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// The pill's surface (owner decision, 25 Nov 2026): a capsule with a light frost. Mostly dark over a real blur of
+/// what's behind, a faint top sheen, a thin light edge, and a shadow only outside it (inside, it would grey the glass).
+private struct PillGlass: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private static let tint = Color(hex: 0x101015)
+
+    var body: some View {
+        ZStack {
+            Capsule().fill(.black).shadow(color: .black.opacity(0.4), radius: 14, y: 6)
+                .mask { Rectangle().padding(-60).overlay { Capsule().blendMode(.destinationOut) }.compositingGroup() }
+            if reduceTransparency {
+                Capsule().fill(Self.tint)
+            } else {
+                BehindWindowBlur()
+                // Dark enough for 4.5:1 text over a white window, light enough to see the blur move.
+                Capsule().fill(Self.tint.opacity(0.68))
+            }
+            Capsule().fill(LinearGradient(colors: [.white.opacity(0.14), .white.opacity(0.02)], startPoint: .top, endPoint: .center))
+            Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.42), .white.opacity(0.14)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// macOS's own blur of whatever is behind the pill's window, cut to a capsule.
+private struct BehindWindowBlur: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .behindWindow
+        view.state = .active
+        let radius = 23.0 // half the pill's height; the middle stretches
+        let mask = NSImage(size: NSSize(width: radius * 2 + 1, height: radius * 2), flipped: false) { rect in
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        mask.capInsets = NSEdgeInsets(top: 0, left: radius, bottom: 0, right: radius)
+        mask.resizingMode = .stretch
+        view.maskImage = mask
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }

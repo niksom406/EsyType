@@ -22,8 +22,7 @@ struct SnippetsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            PageTitle("Snippets")
-            PageHero("snippets", headline: Text("Say a few words, ") + Text("type").italic() + Text(" the rest."),
+            PageHero("snippets", title: "Snippets", headline: Text("Say a few words, ") + Text("type").italic() + Text(" the rest."),
                      message: "Your signature, address, meeting link or standard reply, typed in full when you say its trigger.",
                      glow: Color(hex: 0x27669A)) {
                 HeroButton("New snippet") { triggerFocused = true }
@@ -60,7 +59,7 @@ struct SnippetsView: View {
         SectionCard("Add a snippet") {
             VStack(alignment: .leading, spacing: 8) {
                 FieldLabel("When I say")
-                RoundedField(prompt: "my email signature", text: $trigger).focused($triggerFocused)
+                RoundedField(label: "When I say", prompt: "my email signature", text: $trigger).focused($triggerFocused)
             }
             VStack(alignment: .leading, spacing: 8) {
                 FieldLabel("Insert (\(text.count) of \(SnippetLibrary.maxText) characters)")
@@ -106,7 +105,8 @@ struct SnippetsView: View {
     // MARK: List
 
     private var listCard: some View {
-        SectionCard(title: "Your snippets", count: library.snippets.count) {
+        let clashes = library.clashes
+        return SectionCard(title: "Your snippets", count: library.snippets.count) {
             PillButton(title: "Import", systemImage: "square.and.arrow.down", action: importFile)
             PillButton(title: "CSV", systemImage: "square.and.arrow.up") { export(SnippetCSV.export(library.snippets), "csv") }
                 .disabled(library.snippets.isEmpty)
@@ -122,7 +122,7 @@ struct SnippetsView: View {
                 VStack(spacing: 0) {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { index, snippet in
                         if index > 0 { Rectangle().fill(Brand.hairline).frame(height: 1) }
-                        SnippetRow(snippet: snippet, ambiguous: library.ambiguous.contains(snippet.id),
+                        SnippetRow(snippet: snippet, ambiguous: library.ambiguous.contains(snippet.id), clash: clashes[snippet.id],
                                    toggle: { on in model.change { $0.setEnabled(id: snippet.id, on) } },
                                    edit: { editing = snippet }, delete: { deleting = snippet })
                     }
@@ -138,10 +138,8 @@ struct SnippetsView: View {
 
     private func importFile() {
         do {
-            guard let data = try CSVPanels.open(message: "Choose a snippets CSV or JSON file.", types: [.commaSeparatedText, .json, .plainText])
-            else { return }
-            let isJSON = data.first(where: { !" \n\r\t\u{FEFF}".utf8.contains($0) }) == UInt8(ascii: "[")
-            importing = library.plan(try isJSON ? SnippetCSV.parseJSON(data) : SnippetCSV.parse(data))
+            guard let file = try CSVPanels.open(message: "Choose a snippets CSV or JSON file.") else { return }
+            importing = library.plan(try file.isJSON ? SnippetCSV.parseJSON(file.data) : SnippetCSV.parse(file.data))
         } catch {
             status = ("Couldn’t import: \(error.localizedDescription)", nil)
         }
@@ -177,6 +175,7 @@ private struct ModeChoice: View {
                     .foregroundStyle(mode == value ? Brand.accent : Brand.inkTertiary)
                 (Text(title).fontWeight(.semibold) + Text(": " + detail).foregroundColor(Brand.inkSecondary)).font(.esy(14))
             }
+            .frame(minHeight: 32).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(mode == value ? .isSelected : [])
@@ -186,6 +185,7 @@ private struct ModeChoice: View {
 private struct SnippetRow: View {
     let snippet: Snippet
     let ambiguous: Bool
+    let clash: String?
     let toggle: (Bool) -> Void
     let edit: () -> Void
     let delete: () -> Void
@@ -203,7 +203,9 @@ private struct SnippetRow: View {
                         .foregroundStyle(Brand.inkSecondary).padding(.horizontal, 8).padding(.vertical, 2)
                         .background(Brand.surfaceRaised, in: Capsule())
                 }
-                Text(snippet.text).font(.esy(13)).foregroundStyle(Brand.inkSecondary).lineLimit(2)
+                Text(snippet.text).font(.esy(13)).foregroundStyle(Brand.inkSecondary).lineLimit(1)
+                let details = [snippet.category, snippet.uses > 0 ? "used \(counted(snippet.uses, "time"))" : ""].filter { !$0.isEmpty }
+                if !details.isEmpty { Text(details.joined(separator: " · ")).font(.esy(12)).foregroundStyle(Brand.inkTertiary) }
             }
             .opacity(snippet.enabled ? 1 : 0.5)
             Spacer(minLength: 8)
@@ -211,6 +213,10 @@ private struct SnippetRow: View {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Brand.warning)
                     .help("Another enabled snippet has the same trigger, so neither is typed. Change or disable one.")
                     .accessibilityLabel("Conflict: another snippet has the same trigger")
+            } else if let clash {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Brand.warning)
+                    .help("One trigger contains the other (“\(clash)”): when you say the longer one, only that snippet is typed.")
+                    .accessibilityLabel("Overlaps with the trigger \(clash)")
             }
             Group {
                 IconAction(symbol: "pencil", label: "Edit \(snippet.trigger)", action: edit)

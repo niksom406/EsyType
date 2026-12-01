@@ -70,6 +70,9 @@ private func feed(_ m: inout RecordingMonitor, _ rms: Float, from: Double, to: D
     #expect(MicrophoneCheck([Float](repeating: 0, count: 16_000)) == .silentSignal)
     if case .tooQuiet = MicrophoneCheck([Float](repeating: 0.001, count: 16_000)) {} else { Issue.record("expected too quiet") }
     if case .working = MicrophoneCheck([Float](repeating: 0.05, count: 16_000)) {} else { Issue.record("expected working") }
+    // A quiet room with one 100 ms noise above the speech level, as in the 2026-11-24 QA run (-44 dBFS).
+    let click = [Float](repeating: 0.001, count: 32_000) + [Float](repeating: 0.0065, count: 1_600) + [Float](repeating: 0.001, count: 32_000)
+    if case .tooQuiet = MicrophoneCheck(click) {} else { Issue.record("a click isn't speech") }
 }
 
 @Test func recordingSoundsExistOnThisMac() async {

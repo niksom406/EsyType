@@ -29,16 +29,17 @@ public struct DictionaryEngine: Sendable {
         return dictionary.entries.filter { chosen[$0.key]?.id == $0.id }
     }
 
-    /// Returns the corrected text and how many replacements were made.
-    public func apply(to text: String, language: String) -> (text: String, replacements: Int) {
+    /// Returns the corrected text, how many replacements were made, and which of your entries made them.
+    public func apply(to text: String, language: String) -> (text: String, replacements: Int, used: [UUID]) {
         let own = rules(for: language)
+        let owners = own.flatMap { entry in [entry] + (entry.splitKey == nil ? [] : [entry]) }
         var pairs = own.flatMap { entry in [(entry.key, entry.replacement)] + (entry.splitKey.map { [($0, entry.replacement)] } ?? []) }
         if builtIns { // your own entries always win
             let taken = Set(pairs.map(\.0))
             pairs += BuiltInNames.rules.filter { !taken.contains($0.key) }.map { ($0.key, $0.replacement) }
         }
         let result = PhraseMatcher.replace(in: text, rules: pairs)
-        return (result.text, result.count)
+        return (result.text, result.used.count, result.used.filter { $0 < owners.count }.map { owners[$0].id })
     }
 
     /// Replacement words to hint to Whisper. `language` nil = auto-detect, when the language is only known

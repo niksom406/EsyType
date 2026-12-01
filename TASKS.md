@@ -155,7 +155,33 @@ A task is marked done only with evidence (test output, measurement, or screensho
 ## Phase 6: Windows design parity · done 2026-11-22 (evidence: `Documentation/PHASE_6_TEST_REPORT.md`)
 
 - [x] Sidebar, Dictation home, pill "Typed into … · Undo", Insights, Style, Scratchpad, About you + Appearance onboarding, Models in Settings.
-- [ ] **EsyMeet** (next phase, needs approval): meeting prompt, system-audio capture ("Others"), live transcript, meeting history, Copy for AI.
+- [ ] **EsyMeet**: planned as Phase 11 below.
+
+## Phase 11: EsyMeet · plan written 2026-11-25, not started, needs approval
+
+Live meeting transcription: two tracks, "You" (microphone) and "Others" (the Mac's sound output), transcribed on the Mac with the model already in use. It follows the Windows plan (8.2–10 in the handover) in the order Windows proposes: recording first, detection last.
+
+**Rules on top of the non-negotiables**
+- No audio on disk at all. Each piece stays in memory, is transcribed, then dropped. Only the text is saved, as it arrives, so a crash loses at most one piece.
+- Never records on its own. A visible indicator (pill and menu-bar icon) is shown while recording. The page says that the user is responsible for getting consent.
+- Dictation comes first. A meeting piece waits while a dictation is being transcribed (both share one Whisper engine).
+- Needs macOS 14.2+ for the Others track (Core Audio process tap, permission "System Audio Recording Only", `NSAudioCaptureUsageDescription`). On 14.0–14.1 EsyMeet records You only and says why. No ScreenCaptureKit, so no screen permission is needed.
+
+**Stages** (each one is tested before the next starts)
+- [x] **11.0 Engine study** · done 2026-11-25. Short window (`audio_ctx` = clip + 256) against the normal one on the M4, all four installed models, no downloads. Result (ADR-29): meetings keep the **normal window**; the short one saves ~0.1 s per piece on Base/Small but costs accuracy and names, and garbles Turbo (38–41 % word errors). Evidence: `meetingWindow` test, 60 synthetic clips (Simulated speech, Real device); see TESTING.md.
+- [x] **11.1 Capture** · done 2026-11-26 (ADR-31). `MeetingTimeline` + `MeetingCapture` in EsyTypeCore: "You" from the mic, "Others" from a Core Audio process tap, placed by capture time, silence filled, pieces cut at a pause (min 5 s, max 30 s), silent pieces dropped, no audio on disk. Evidence: 4 unit tests; a 60-minute run on the real Mac (test speech, Simulated): 0 reopens, 0 samples dropped, the two tracks within ±0.09 s of each other with no drift, memory flat. Not tested: an output-device switch, Bluetooth, a real call, a denied permission.
+- [x] **11.2 Session** · done 2026-11-26 (ADR-32). EsyMeet page: Start, Pause/Resume, Stop, timer, You and Others meters, live transcript with times, Copy, consent line, notices (Others silent, macOS < 14.2, microphone not allowed). Dictation comes first on the shared engine. Red menu-bar icon and sidebar dot while recording. Evidence: real app on isolated data (test speech, Simulated): 4/4 lines on the right track and in order, pause left out, quit while recording is clean and transcribes the last piece; dark and light screenshots. Not tested: real VoiceOver (accessibility labels read through the accessibility tree only), dictating during a meeting, Copy (it would overwrite your clipboard). Transcript not saved until 11.4.
+- [x] **11.3 Echo.** On speakers the mic hears the Others audio about 60 ms later. A You line is dropped when an Others line in the same time span has nearly the same words. The page suggests headphones. Evidence: unit tests + a speakers run (TESTING.md, 11.3).
+- [x] **11.4 Past meetings.** A `meetings` table in the existing history database, with a list, search, open, rename and delete. Copy and Copy for AI give plain text with labels and times (no AI, local only), and Export writes .txt/.md through the existing Downloads helper. The Insights tile "Meetings transcribed" is filled in, and Delete All Data includes meetings. Evidence: store tests + real app (TESTING.md, 11.4).
+- [ ] **11.5 Meeting detection.** A "Meeting detected" prompt (Start / Not now) when a call app or browser starts using the mic (`kAudioProcessPropertyIsRunningInput`). It has a setting and never starts by itself. Evidence: FaceTime and a browser call page on the real Mac. **Built; real Chrome call page PASS (TESTING.md, 11.5). FaceTime needs a real call with someone, so not ticked yet.**
+- [ ] **Your checks:** a real call with another person; a Bluetooth headset switch mid-meeting; grant the System Audio Recording permission yourself.
+
+**Open questions for you**
+1. Is macOS 14.2+ for the Others track acceptable (Mac minimum stays 14)?
+2. Is no saved audio at all acceptable (no playback of past meetings)?
+3. Should Copy for AI be plain labelled text for now?
+
+**Known risks:** disk has about 2.5 GB free (a 60-minute test needs little space, but builds need some); the process tap API is C-level and new to this codebase; Whisper may invent text in long silences, which 11.1 limits by not transcribing silent pieces.
 
 ## Windows parity: Dictionary, Snippets, History, Style, Scratchpad · done 2026-11-23 (evidence: `Documentation/PARITY_PAGES_TEST_REPORT.md`)
 

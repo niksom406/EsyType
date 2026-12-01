@@ -38,5 +38,7 @@
 	<string>EsyType listens only while you’re dictating, and transcribes your voice on this Mac. Audio never leaves your Mac.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 EsyAI</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>EsyMeet records what others say in a meeting, only after you press Start, and transcribes it on this Mac. Audio never leaves your Mac and isn’t saved.</string>
 </dict>
 </plist>

@@ -6,15 +6,16 @@ import UniformTypeIdentifiers
 /// The macOS file dialogs for CSV import and export, shared by Dictionary and Snippets.
 @MainActor
 enum CSVPanels {
-    /// The chosen file's contents, or nil if the user cancelled.
-    static func open(message: String, types: [UTType] = [.commaSeparatedText, .plainText]) throws -> Data? {
+    /// The chosen CSV or JSON file's contents, or nil if the user cancelled.
+    static func open(message: String) throws -> (data: Data, isJSON: Bool)? {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = types
+        panel.allowedContentTypes = [.commaSeparatedText, .json, .plainText]
         panel.message = message
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         guard size <= CSVFile.maxBytes else { throw CSVFile.FileError.tooLarge }
-        return try Data(contentsOf: url)
+        let data = try Data(contentsOf: url)
+        return (data, CSVFile.isJSON(data, fileExtension: url.pathExtension))
     }
 
     /// Writes `data` where the user chooses. Returns a message for the screen, or nil if cancelled.
@@ -46,12 +47,12 @@ struct ImportPreview<Item: Equatable & Sendable>: View {
             Grid(alignment: .leading, verticalSpacing: 4) {
                 GridRow { Text("New entries to add"); Text("\(plan.additions.count)").bold() }
                 GridRow { Text("Existing entries that differ"); Text("\(plan.updates.count)").bold() }
-                GridRow { Text("Already in your dictionary (skipped)"); Text("\(plan.skipped)").bold() }
+                GridRow { Text("Already there (skipped)"); Text("\(plan.skipped)").bold() }
                 GridRow { Text("Rejected rows"); Text("\(plan.rejected.count)").bold() }
             }
             .font(.esy(13))
             if !plan.updates.isEmpty {
-                Toggle("Replace the \(plan.updates.count) existing entries with the file’s version", isOn: $updateExisting)
+                Toggle("Replace \(plan.updates.count == 1 ? "the existing entry" : "the \(plan.updates.count) existing entries") with the file’s version", isOn: $updateExisting)
                     .font(.esy(13))
             }
             if !plan.rejected.isEmpty {

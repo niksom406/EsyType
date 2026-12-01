@@ -19,6 +19,7 @@ final class NotesModel {
 
     func newNote() {
         let note = Note()
+        notes.removeAll { $0.text.isEmpty } // one blank note at a time
         notes.insert(note, at: 0)
         selection = note.id
         save()

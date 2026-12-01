@@ -15,14 +15,14 @@ public struct HistoryEntry: Identifiable, Equatable, Sendable {
 
 public enum HistoryError: Error, Equatable { case sqlite(String) }
 
-/// Dictation history in one SQLite file (owner read/write only). Text only: audio is never stored.
+/// Dictation history and EsyMeet transcripts (MeetingStore.swift) in one SQLite file (owner read/write only). Text only: audio is never stored.
 public actor HistoryStore {
     public static var defaultURL: URL {
         URL.applicationSupportDirectory.appending(path: "EsyType/history.sqlite")
     }
 
     // Only used inside the actor, and by deinit once nothing else can reach it.
-    private nonisolated(unsafe) let db: OpaquePointer
+    nonisolated(unsafe) let db: OpaquePointer
 
     public init(url: URL = defaultURL) throws {
         let folder = url.deletingLastPathComponent()
@@ -37,6 +37,7 @@ public actor HistoryStore {
             throw HistoryError.sqlite("Can't open the history file.")
         }
         db = handle
+        sqlite3_busy_timeout(db, 5_000) // History and EsyMeet each have a connection: wait for the other's write, don't fail
         try Self.exec(db, """
             PRAGMA journal_mode = WAL;
             CREATE TABLE IF NOT EXISTS entries (
@@ -49,6 +50,13 @@ public actor HistoryStore {
                 app_bundle_id TEXT
             );
             CREATE INDEX IF NOT EXISTS entries_created_at ON entries (created_at);
+            CREATE TABLE IF NOT EXISTS meetings (
+                id INTEGER PRIMARY KEY,
+                created_at REAL NOT NULL,
+                title TEXT NOT NULL DEFAULT '',
+                seconds REAL NOT NULL,
+                lines TEXT NOT NULL
+            );
             """)
         // Added 2026-11-23. Older files gain the column; their rows count as typed.
         try? Self.exec(db, "ALTER TABLE entries ADD COLUMN inserted INTEGER NOT NULL DEFAULT 1;")
@@ -98,7 +106,7 @@ public actor HistoryStore {
         }
     }
 
-    private func run(_ sql: String, _ values: [Any?]) throws {
+    func run(_ sql: String, _ values: [Any?]) throws {
         let statement = try prepare(sql, values)
         defer { sqlite3_finalize(statement) }
         guard sqlite3_step(statement) == SQLITE_DONE else { throw HistoryError.sqlite(String(cString: sqlite3_errmsg(db))) }
@@ -122,7 +130,7 @@ public actor HistoryStore {
         return rows
     }
 
-    private func prepare(_ sql: String, _ values: [Any?]) throws -> OpaquePointer? {
+    func prepare(_ sql: String, _ values: [Any?]) throws -> OpaquePointer? {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
             throw HistoryError.sqlite(String(cString: sqlite3_errmsg(db)))

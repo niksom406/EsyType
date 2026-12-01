@@ -9,7 +9,6 @@ struct ModelsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Speech models").font(.esyDisplay(40)).tracking(-1).accessibilityAddTraits(.isHeader)
             Text("Models run on this Mac. Each is downloaded once from Hugging Face and checked against its published SHA-256 before it’s used.")
                 .font(.esy(14, .light)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 6)

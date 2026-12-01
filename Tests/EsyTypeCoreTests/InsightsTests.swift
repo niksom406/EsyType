@@ -26,7 +26,9 @@ private func date(_ day: Int, _ hour: Int = 10) -> Date { utc.date(from: DateCom
 
 @Test func categoriesComeFromBundleIDsOnly() {
     #expect(AppCategory.of(bundleID: "com.tinyspeck.slackmacgap") == .chat)
-    #expect(AppCategory.of(bundleID: "com.google.Chrome") == .other) // a browser: which site isn't known
+    #expect(AppCategory.of(bundleID: "com.google.Chrome") == .browser) // which site isn't known
+    #expect(AppCategory.of(bundleID: "com.apple.Notes") == .notes)
+    #expect(AppCategory.of(bundleID: "com.microsoft.VSCode") == .code)
     #expect(AppCategory.of(bundleID: nil) == .other)
     var log = InsightsLog()
     log.record(words: 30, spokenMs: 1, processingMs: 0, bundleID: "com.openai.chat", at: date(22), calendar: utc)

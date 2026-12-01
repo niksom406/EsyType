@@ -23,6 +23,8 @@ lipo -create \
   ".build/x86_64-apple-macosx/$CONFIG/EsyType" \
   -output "$APP/Contents/MacOS/EsyType"
 cp Support/Info.plist "$APP/Contents/Info.plist"
+# Build number = build time (yyyyMMdd.HHmm): always goes up, needs no counter file. The version stays in Support/Info.plist.
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(date +%Y%m%d.%H%M)" "$APP/Contents/Info.plist"
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 cp -R Resources/Licences "$APP/Contents/Resources/Licences"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
@@ -48,4 +50,4 @@ codesign --force --options runtime --timestamp=none \
   --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP"
 codesign --verify --strict "$APP"
 lipo -archs "$APP/Contents/MacOS/EsyType"
-echo "Built $APP"
+echo "Built $APP, version $(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist") ($(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$APP/Contents/Info.plist"))"

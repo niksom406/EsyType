@@ -2,15 +2,17 @@ import Foundation
 
 /// Which kind of app a dictation went into, from its bundle ID only (never window titles or contents).
 public enum AppCategory: String, Codable, CaseIterable, Sendable {
-    case aiAssistants = "AI assistants", email = "Email", documents = "Documents", chat = "Chat", other = "Other"
+    case aiAssistants = "AI assistants", email = "Email", documents = "Documents", chat = "Chat", code = "Code", notes = "Notes", browser = "Browser", other = "Other"
 
-    // shortcut: a fixed list of well-known apps; browsers count as Other (EsyType doesn't read which site is open).
+    // shortcut: a fixed list of well-known apps; EsyType doesn't read which site a browser has open.
     private static let known: [String: AppCategory] = [
         "com.openai.chat": .aiAssistants, "com.anthropic.claudefordesktop": .aiAssistants, "ai.perplexity.mac": .aiAssistants,
         "com.apple.mail": .email, "com.microsoft.Outlook": .email, "com.readdle.smartemail-Mac": .email,
         "com.superhuman.electron": .email, "it.bloop.airmail2": .email,
-        "com.apple.TextEdit": .documents, "com.apple.Notes": .documents, "com.apple.iWork.Pages": .documents,
-        "com.microsoft.Word": .documents, "notion.id": .documents, "md.obsidian": .documents, "com.apple.iWork.Keynote": .documents,
+        "com.apple.TextEdit": .documents, "com.apple.iWork.Pages": .documents, "com.microsoft.Word": .documents, "com.apple.iWork.Keynote": .documents,
+        "com.apple.Notes": .notes, "notion.id": .notes, "md.obsidian": .notes, "net.shinyfrog.bear": .notes, "com.evernote.Evernote": .notes, "com.microsoft.onenote.mac": .notes, "co.uk.esyai.esytype": .notes,
+        "com.apple.dt.Xcode": .code, "com.microsoft.VSCode": .code, "com.todesktop.230313mzl4w4u92": .code, "com.sublimetext.4": .code, "com.apple.Terminal": .code, "com.googlecode.iterm2": .code, "com.jetbrains.intellij": .code, "dev.zed.Zed": .code, "com.mitchellh.ghostty": .code, "dev.warp.Warp-Stable": .code,
+        "com.apple.Safari": .browser, "com.google.Chrome": .browser, "com.microsoft.edgemac": .browser, "org.mozilla.firefox": .browser, "com.brave.Browser": .browser, "company.thebrowser.Browser": .browser, "com.operasoftware.Opera": .browser,
         "com.tinyspeck.slackmacgap": .chat, "com.apple.MobileSMS": .chat, "net.whatsapp.WhatsApp": .chat,
         "com.microsoft.teams2": .chat, "com.hnc.Discord": .chat, "ru.keepcoder.Telegram": .chat,
     ]
@@ -141,3 +143,6 @@ public struct InsightsStore: Sendable {
     public func load() -> InsightsLog { InsightsLog(file.load().items) }
     public func save(_ log: InsightsLog) throws { try file.save(log.days) }
 }
+
+/// "1 word", "2 words", "1,152 words".
+public func counted(_ count: Int, _ noun: String) -> String { "\(count.formatted()) \(noun)\(count == 1 ? "" : "s")" }

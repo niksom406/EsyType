@@ -87,4 +87,51 @@ import Testing
     #expect(notes.count == 1 && notes[0].title == "Draft for the scratch pad." && notes[0].words == 7)
     #expect(store.load().count == 1) // migrated once, not again
     #expect(Note(text: "").title == "New note")
+    try store.save([Note(), notes[0], Note()])
+    #expect(store.load().map(\.text) == [notes[0].text]) // blank notes aren't kept
+}
+
+@Test func countsReadNaturally() {
+    #expect(counted(0, "word") == "0 words")
+    #expect(counted(1, "word") == "1 word")
+    #expect(counted(2, "active day") == "2 active days")
+}
+
+@Test func aBrokenJSONFileIsReportedAsJSON() {
+    let broken = Data("not json [".utf8)
+    #expect(CSVFile.isJSON(broken, fileExtension: "JSON"))
+    #expect(throws: CSVFile.FileError.notJSON) { try DictionaryCSV.parseJSON(broken) }
+    #expect(CSVFile.isJSON(Data("\u{FEFF} [{}]".utf8), fileExtension: "txt"))
+    #expect(!CSVFile.isJSON(Data("kind,term".utf8), fileExtension: "csv"))
+    #expect(!CSVFile.isJSON(Data(), fileExtension: "csv"))
+}
+
+// Windows handover, 25 Nov 2026 (Simulated).
+
+@Test func useCountsNameTheEntriesThatWereTyped() throws {
+    let word = DictionaryEntry(kind: .word, spoken: "EsyType", replacement: "EsyType"), fix = DictionaryEntry(spoken: "open ai", replacement: "OpenAI")
+    var dictionary = PersonalDictionary([word, fix])
+    let used = DictionaryEngine(dictionary, builtIns: true).apply(to: "esy type and open ai, then esytype and chat gpt", language: "en").used
+    #expect(used == [word.id, fix.id, word.id]) // the split form counts for its word; built-in names count for nothing
+    dictionary.count(used)
+    #expect(dictionary.entries.map(\.uses) == [2, 1])
+    let reloaded = try JSONDecoder().decode([DictionaryEntry].self, from: JSONEncoder().encode(dictionary.entries))
+    #expect(reloaded.map(\.uses) == [2, 1])
+    let old = #"[{"id":"\#(UUID())","spoken":"a b","replacement":"c"}]"#
+    #expect(try JSONDecoder().decode([DictionaryEntry].self, from: Data(old.utf8)).first?.uses == 0) // a file from before counts
+
+    let whole = Snippet(mode: .whole, trigger: "signature", text: "Kind regards"), anywhere = Snippet(trigger: "my address", text: "22 Home Road")
+    let engine = SnippetEngine(SnippetLibrary([whole, anywhere]))
+    #expect(engine.expand("Signature.", language: "en").used == [whole.id])
+    #expect(engine.expand("send to my address", language: "en").used == [anywhere.id])
+    #expect(engine.expand("nothing here", language: "en").used.isEmpty)
+}
+
+@Test func aTriggerInsideAnotherIsFlaggedOnBothRows() {
+    let short = Snippet(trigger: "my email", text: "a"), long = Snippet(trigger: "my email signature", text: "b"), other = Snippet(trigger: "my emails", text: "c")
+    let hindi = Snippet(trigger: "my email today", text: "d", language: "hi")
+    #expect(SnippetLibrary([short, long, other]).clashes == [short.id: "my email signature", long.id: "my email"])
+    var french = short
+    french.language = "fr"
+    #expect(SnippetLibrary([french, hindi]).clashes.isEmpty) // never both active
 }

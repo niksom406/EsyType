@@ -198,41 +198,90 @@ struct WindowGlass: NSViewRepresentable {
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
 
-/// A looping waveform in the brand gradient, like a speaking voice. Still when Reduce Motion is on.
-struct SpeakingWave: View {
+/// A looping waveform in the brand gradient, like a speaking voice. Still when Reduce Motion is on or EsyType is in
+/// the background (so it costs nothing while you dictate into another app).
+struct SpeakingWave: NSViewRepresentable {
     var bars = 36
     var barWidth: CGFloat = 4
     var spacing: CGFloat = 4
     var height: CGFloat = 120
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var fadeEdges = false
 
-    var body: some View {
-        GeometryReader { geo in // as many bars as fit, so the wave fills its space at any window size
-            let count = max(8, min(bars * 3, Int((geo.size.width + spacing) / (barWidth + spacing))))
-            wave(count).frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .frame(height: height)
-        .accessibilityHidden(true)
+    func makeNSView(context: Context) -> WaveView { WaveView() }
+
+    func updateNSView(_ view: WaveView, context: Context) {
+        (view.bars, view.barWidth, view.spacing, view.waveHeight, view.fadeEdges) = (bars, barWidth, spacing, height, fadeEdges)
+        view.appearance = NSAppearance(named: context.environment.colorScheme == .dark ? .darkAqua : .aqua) // e.g. the dark hero
+        view.needsLayout = true
+        view.needsDisplay = true
     }
 
-    private func wave(_ bars: Int) -> some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-            let t = reduceMotion ? 1.3 : context.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: spacing) {
-                ForEach(0..<bars, id: \.self) { i in
-                    let x = Double(i) / Double(bars)
-                    // Syllable-sized ripples inside slower phrases, fading towards both ends.
-                    let phrase = 0.55 + 0.45 * sin(t * 1.1 + x * 5)
-                    let syllable = 0.5 + 0.5 * sin(t * 6.3 + x * 19)
-                    let envelope = sin(x * .pi)
-                    let level = max(0.08, envelope * (0.25 + 0.75 * phrase * syllable))
-                    Capsule()
-                        .fill(Brand.markGradient)
-                        .frame(width: barWidth, height: height * level)
-                }
-            }
-            .frame(height: height)
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: WaveView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? CGFloat(bars) * (barWidth + spacing), height: height)
+    }
+}
+
+/// Draws the wave itself. Plain AppKit drawing on a display link: a frame repaints only these pixels and never
+/// makes SwiftUI lay out or re-render the page around it (that made long pages lag).
+final class WaveView: NSView {
+    var bars = 36, barWidth: CGFloat = 4, spacing: CGFloat = 4, waveHeight: CGFloat = 120, fadeEdges = false
+    private var link: CADisplayLink?
+    private let fade = CAGradientLayer()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        fade.startPoint = CGPoint(x: 0, y: 0.5)
+        fade.endPoint = CGPoint(x: 1, y: 0.5)
+        fade.colors = [NSColor.clear.cgColor, NSColor.black.cgColor, NSColor.black.cgColor, NSColor.clear.cgColor]
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil } // clicks go to whatever is underneath
+
+    override func viewDidMoveToWindow() {
+        link?.invalidate()
+        link = nil
+        guard window != nil else { return }
+        let link = displayLink(target: self, selector: #selector(tick))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    private var animating: Bool {
+        NSApp.isActive && window?.occlusionState.contains(.visible) == true
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+
+    @objc private func tick() { if animating { needsDisplay = true } }
+
+    override func layout() {
+        super.layout()
+        fade.frame = bounds
+        layer?.mask = fadeEdges ? fade : nil
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let t = animating ? CACurrentMediaTime() : 1.3
+        // As many bars as fit, so the wave fills its space at any window size.
+        let count = max(8, min(bars * 3, Int((bounds.width + spacing) / (barWidth + spacing))))
+        let left = (bounds.width - CGFloat(count) * (barWidth + spacing) + spacing) / 2
+        let path = NSBezierPath()
+        for i in 0..<count {
+            let x = Double(i) / Double(count)
+            // Syllable-sized ripples inside slower phrases, fading towards both ends.
+            let phrase = 0.55 + 0.45 * sin(t * 1.1 + x * 5)
+            let syllable = 0.5 + 0.5 * sin(t * 6.3 + x * 19)
+            let h = waveHeight * max(0.08, sin(x * .pi) * (0.25 + 0.75 * phrase * syllable))
+            path.appendRoundedRect(NSRect(x: left + CGFloat(i) * (barWidth + spacing), y: (bounds.height - h) / 2, width: barWidth, height: h),
+                                   xRadius: barWidth / 2, yRadius: barWidth / 2)
         }
+        path.addClip()
+        // Amber at the top, the accent in the middle, blue at the bottom.
+        NSGradient(colors: [NSColor(Brand.markAmber), NSColor(Brand.markMid), NSColor(Brand.markBlue)])?
+            .draw(in: NSRect(x: 0, y: (bounds.height - waveHeight) / 2, width: bounds.width, height: waveHeight), angle: -90)
     }
 }
 

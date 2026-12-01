@@ -41,3 +41,29 @@ import Testing
     // Real device: ABC/British/US layouts put V at the ANSI position; other layouts would differ by design.
     #expect(Clipboard.pasteKeyCode() == CGKeyCode(kVK_ANSI_V))
 }
+
+/// Roles and flags as reported by Safari, Chrome, Terminal, Finder and EsyType (2026-11-24).
+@Test func onlyTextFocusAcceptsText() {
+    func accepts(_ role: String, _ subrole: String = "", settable: Bool) -> Bool {
+        Clipboard.acceptsText(role: role, subrole: subrole, valueSettable: settable)
+    }
+    #expect(accepts("AXTextArea", settable: true))
+    #expect(accepts("AXTextArea", settable: false)) // Terminal
+    #expect(accepts("AXTextField", settable: true))
+    #expect(accepts("AXTextField", "AXSearchField", settable: true))
+    #expect(accepts("AXComboBox", settable: true))
+    #expect(!accepts("AXTextField", "AXSecureTextField", settable: true))
+    #expect(!accepts("AXTextField", settable: false)) // read-only
+    #expect(!accepts("AXCheckBox", settable: true)) // Chrome says its value and selection can be set
+    for role in ["AXWebArea", "AXWindow", "AXGroup", "AXButton", "AXLink", "AXHeading", "AXPopUpButton", "AXImage", ""] {
+        #expect(!accepts(role, settable: false))
+    }
+}
+
+@Test func passwordFieldsAreRecognised() {
+    #expect(Clipboard.isPassword(subrole: "AXSecureTextField", secureInput: false))
+    #expect(!Clipboard.isPassword(subrole: "", secureInput: true)) // Terminal with Secure Keyboard Entry
+    #expect(!Clipboard.isPassword(subrole: "AXSearchField", secureInput: true))
+    #expect(Clipboard.isPassword(subrole: nil, secureInput: true)) // the app doesn't say what has focus
+    #expect(!Clipboard.isPassword(subrole: nil, secureInput: false))
+}

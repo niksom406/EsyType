@@ -1,17 +1,22 @@
 import SwiftUI
 
 /// The poster banner at the top of each page: serif headline, one line of text, actions, and the voice wave.
-/// Always the dark brand card (like the Dictation page). ✕ hides it; the choice is remembered per page.
+/// Always the dark brand card (like the Dictation page). Its switch folds it into a small wave pill beside the page
+/// title (and back); the choice is remembered per page.
 struct PageHero<Actions: View>: View {
+    let title: String?
     let headline: Text
     let message: String
     var glow = Color(hex: 0xDFA164)
     var dismissible = true
     @ViewBuilder let actions: Actions
     @AppStorage private var dismissed: Bool
+    @Namespace private var space
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(_ id: String, headline: Text, message: String, glow: Color = Color(hex: 0xDFA164), dismissible: Bool = true,
-         @ViewBuilder actions: () -> Actions) {
+    init(_ id: String, title: String? = nil, headline: Text, message: String, glow: Color = Color(hex: 0xDFA164),
+         dismissible: Bool = true, @ViewBuilder actions: () -> Actions) {
+        self.title = title
         self.headline = headline
         self.message = message
         self.glow = glow
@@ -20,48 +25,75 @@ struct PageHero<Actions: View>: View {
         _dismissed = AppStorage(wrappedValue: false, "hero.dismissed.\(id)")
     }
 
+    private var collapsed: Bool { dismissible && dismissed }
+
+    private var shown: Binding<Bool> {
+        Binding(get: { !dismissed }, set: { on in
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.55, dampingFraction: 0.82)) { dismissed = !on }
+        })
+    }
+
     var body: some View {
-        if !(dismissible && dismissed) {
-            HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 12) {
-                    // Upright Georgia, so the one emphasised word (.italic()) stands out, like the reference banners.
-                    headline.font(.custom("Georgia", size: 34)).tracking(-0.6).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(message).font(.esy(14)).foregroundStyle(.white.opacity(0.75))
-                        .fixedSize(horizontal: false, vertical: true)
-                    FlowRow(spacing: 8) { actions }.padding(.top, 8)
-                }
-                .frame(minWidth: 260, idealWidth: 360, maxWidth: 460, alignment: .leading)
-                .layoutPriority(1)
-                SpeakingWave(bars: 26, barWidth: 4, spacing: 5, height: 140)
-                    .frame(minWidth: 120, idealWidth: 160, maxWidth: .infinity)
-                    .clipped()
-                    .mask(LinearGradient(colors: [.clear, .black, .black, .clear], startPoint: .leading, endPoint: .trailing))
-            }
-            .padding(34)
-            .background {
-                ZStack {
-                    LinearGradient(colors: [Color(hex: 0x050507), Color(hex: 0x14102A), Color(hex: 0x2A1A3F)],
-                                   startPoint: .leading, endPoint: .trailing)
-                    RadialGradient(colors: [glow.opacity(0.28), .clear], center: .init(x: 0.8, y: 0.35),
-                                   startRadius: 0, endRadius: 300)
+        VStack(alignment: .leading, spacing: 20) {
+            if title != nil || collapsed {
+                HStack(alignment: .center, spacing: 12) {
+                    if let title { PageTitle(title) }
+                    Spacer(minLength: 12)
+                    if collapsed { pill }
                 }
             }
-            .overlay(alignment: .topTrailing) {
-                if dismissible {
-                    Button { withAnimation(.easeOut(duration: 0.25)) { dismissed = true } } label: {
-                        Image(systemName: "xmark").font(.system(size: 12, weight: .semibold))
-                            .frame(width: 30, height: 30).background(.white.opacity(0.14), in: Circle())
-                    }
-                    .buttonStyle(.plain).padding(16).accessibilityLabel("Hide this banner")
-                }
-            }
-            .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.08)))
-            .environment(\.colorScheme, .dark)
-            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            if !collapsed { card }
         }
+    }
+
+    /// The folded banner: a small wave and the switch to open it again.
+    private var pill: some View {
+        HStack(spacing: 10) {
+            SpeakingWave(bars: 10, barWidth: 3, spacing: 3, height: 18).frame(width: 66)
+            toggle.controlSize(.small)
+        }
+        .padding(.leading, 16).padding(.trailing, 10).frame(height: 40)
+        .background { background.clipShape(Capsule()).matchedGeometryEffect(id: "hero", in: space) }
+        .overlay(Capsule().stroke(.white.opacity(0.1)))
+        .environment(\.colorScheme, .dark)
+        .transition(.opacity.combined(with: .scale(scale: 0.6, anchor: .trailing)))
+    }
+
+    private var toggle: some View {
+        Toggle("Show banner", isOn: shown).labelsHidden().toggleStyle(.switch).tint(Brand.accent)
+            .help(dismissed ? "Show the banner" : "Fold the banner away")
+    }
+
+    private var background: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0x050507), Color(hex: 0x14102A), Color(hex: 0x2A1A3F)],
+                           startPoint: .leading, endPoint: .trailing)
+            RadialGradient(colors: [glow.opacity(0.28), .clear], center: .init(x: 0.8, y: 0.35), startRadius: 0, endRadius: 300)
+        }
+    }
+
+    private var card: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                // Upright Georgia, so the one emphasised word (.italic()) stands out, like the reference banners.
+                headline.font(.custom("Georgia", size: 34)).tracking(-0.6).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(message).font(.esy(14)).foregroundStyle(.white.opacity(0.75))
+                    .fixedSize(horizontal: false, vertical: true)
+                FlowRow(spacing: 8) { actions }.padding(.top, 8)
+            }
+            .frame(minWidth: 260, idealWidth: 360, maxWidth: 460, alignment: .leading)
+            .layoutPriority(1)
+            SpeakingWave(bars: 26, barWidth: 4, spacing: 5, height: 140, fadeEdges: true)
+                .frame(minWidth: 120, idealWidth: 160, maxWidth: .infinity)
+        }
+        .padding(34)
+        .background { background.clipShape(RoundedRectangle(cornerRadius: 18)).matchedGeometryEffect(id: "hero", in: space) }
+        .overlay(alignment: .topTrailing) { if dismissible { toggle.padding(18) } }
+        .foregroundStyle(.white)
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.08)))
+        .environment(\.colorScheme, .dark)
+        .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .topTrailing)))
     }
 }
 
@@ -203,9 +235,9 @@ struct SearchField: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(Brand.inkTertiary)
-            TextField(prompt, text: $text).textFieldStyle(.plain).font(.esy(14))
+            TextField(prompt, text: $text).textFieldStyle(.plain).font(.esy(14)).accessibilityLabel(prompt)
             if !text.isEmpty {
-                Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").frame(width: 32, height: 32).contentShape(Rectangle()) }
                     .buttonStyle(.plain).foregroundStyle(Brand.inkTertiary).accessibilityLabel("Clear search")
             }
         }
@@ -223,11 +255,12 @@ struct FieldLabel: View {
 }
 
 struct RoundedField: View {
+    let label: String
     let prompt: String
     @Binding var text: String
 
     var body: some View {
-        TextField(prompt, text: $text).textFieldStyle(.plain).font(.esy(15))
+        TextField(prompt, text: $text).textFieldStyle(.plain).font(.esy(15)).accessibilityLabel(label)
             .padding(.horizontal, 16).frame(height: 44)
             .background(Brand.surfaceRaised.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Brand.hairlineStrong))
@@ -269,7 +302,7 @@ struct StatusLine: View {
                 .foregroundStyle(file == nil ? Brand.inkTertiary : Brand.success)
             Text(text).font(.esy(13)).foregroundStyle(Brand.inkSecondary)
             if let file {
-                Button("Show in Finder") { Downloads.reveal(file) }.buttonStyle(.plain).font(.esy(13, .semibold))
+                Button { Downloads.reveal(file) } label: { Text("Show in Finder").frame(minHeight: 32).contentShape(Rectangle()) }.buttonStyle(.plain).font(.esy(13, .semibold))
                     .foregroundStyle(Brand.accentInk)
             }
         }

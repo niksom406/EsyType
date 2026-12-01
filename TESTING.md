@@ -36,7 +36,7 @@ Rules: no speed or accuracy claim in the UI or marketing without a row in this f
 ## Running
 
 - Unit tests: `Scripts/test.sh` (wraps `swift test` with the Command Line Tools paths for Swift Testing).
-- App: `Scripts/build-app.sh`, then `open build/EsyType.app`. To see onboarding again: `defaults delete co.uk.esyai.esytype`, or use **Welcome Guide…** in the menu.
+- App: `Scripts/build-app.sh`, then `open build/EsyType.app`; or `Scripts/install-app.sh` to build and install in Applications. Settings shows the version and build, e.g. "EsyType 0.1.0 (20261126.2144)" (Real device, 2026-11-26). To see onboarding again: `defaults delete co.uk.esyai.esytype`, or use **Welcome Guide…** in the menu.
 - Layout snapshots (Debug only): `swift build && .build/arm64-apple-macosx/debug/EsyType --render-snapshots <folder>`.
 
 ## Results
@@ -270,3 +270,298 @@ See `Documentation/PHASE_6_TEST_REPORT.md`. Unit (Simulated): 4 Insights tests; 
 ## Windows parity pages (2026-11-23)
 
 See `Documentation/PARITY_PAGES_TEST_REPORT.md`. Unit (Simulated): Style (Windows example in every style, careful matching, full stop, per-app), dictionary words/built-ins/hints/old-entry decoding, CSV/JSON parity, snippet modes and placeholders, history upgrade of an old-format file, notes migration; 122/122 pass. Real device: all five pages opened; Professional style applied in real TextEdit dictation.
+
+## Lag fix, Settings window, banner switch, icon (2026-11-23)
+
+Real device: CPU of EsyType (`ps`, window open, each page for 5 s) before → after: History 100 % → 11 %; Dictation 18 % → 8–10 %; other banner pages 7–11 %; Insights 0 %; background 0.4 %. Banner switch on History: off removes the banner and leaves the switch next to the title, on restores it (preference restored afterwards). Settings opens at 1080 × 780 with the sidebar; Recording section read back through accessibility. 122/122 unit tests. Not verified by eye: the fold animation itself (no screen recording permission).
+Settings panel (real device): Settings in the sidebar and ⌘, open it inside the main window (still one window, 1120 × 740); a real click outside the panel closes it; Esc closes it.
+
+## QA bugs 1–3 fixed (2026-11-24)
+
+Unit: `onlyTextFocusAcceptsText` (Simulated; roles as reported by Safari, Chrome, Terminal, Finder, EsyType); 123/123 pass. Real app, isolated data, **SIMULATED audio** (virtual loopback), synthetic events:
+
+| Check | Before | After |
+|---|---|---|
+| Nothing takes text (Safari ×3, Chrome ×2, Finder) | "Typed" (Safari 3/3) | "Copied", text on the clipboard, History "not inserted", 6/6 |
+| Quit while transcribing | SIGABRT 4/4, dictation lost | `exit(0)` 4/4, typed and in History 4/4 |
+| Quit during model load, recording, after Esc mid-decode, idle | not tested (idle passed) | `exit(0)` 4/4, microphone released |
+| Scratchpad, new note, default window: type 10 letters at 100, 15 and 0 ms per key | 1 letter kept | 15/15 complete |
+| Scratchpad: two dictations, no click between | second lost 4/4 | both kept 3/3; narrow (860) layout keeps typing too |
+| Still typed: TextEdit, Notes ×2, Safari text area, contenteditable and address bar, Chrome text area and contenteditable | | pass |
+
+Undo in a Safari contenteditable refuses ("edited or moved"); not compared with the old build. Not tested: Electron apps, spreadsheet cells, Word, a human voice.
+
+## QA bugs 4–6 fixed (2026-11-25)
+
+Unit: `leavesOutPrivateAggregates` (Real device; makes a private Core Audio device; fails without the fix); 124/124 pass. Real app, isolated data:
+
+| Check | Before | After |
+|---|---|---|
+| Drag the window corner inwards | 501 × 301, 401 × 251 ×2 | 860 × 600, 4/4; nothing clipped on 6 pages or in Settings at that size |
+| Microphone list after and during recording | internal device shown 2/2 | not shown 4/4; the other four entries unchanged |
+| Page behind Settings | reachable and pressable | 0 of its checked elements exposed; all 8 sections still work; Esc, outside click, ⌘, and the close action work |
+| Keyboard in Settings | Tab could leave the panel | focus starts in the panel ("Settings sections"), Tab stays in it; typing in Your name works |
+| CPU per page (`ps`) | 7–11 % | 6–9 %, background 0.3–0.4 % |
+
+A first version disabled the page without moving focus, so Tab went nowhere; found and fixed here. Not tested: VoiceOver itself, Full Keyboard Access. Tab reaches only the first text field in General, in the build without this change too.
+
+## QA bugs 7, 11, 12, 13 fixed (2026-11-25)
+
+Unit (Simulated): `countsReadNaturally`, `aBrokenJSONFileIsReportedAsJSON`; 126/126 pass. Real app, isolated data:
+
+| Bug | Check | Result |
+|---|---|---|
+| 7 | Switch model in Settings, close it, read the sidebar, no page change | Right 6/6 (was stale 3/3) |
+| 11 | "1 word", "1 dictation", "1 snippet", "1 active day"; import preview "Already there (skipped)", "Replace the existing entry…" / "the 2 existing entries…" | Pass on History, Insights, Scratchpad, Dictation, Dictionary, Snippets |
+| 12 | Malformed .json in Dictionary and Snippets | "The file isn't a JSON list of entries." CSV, JSON, and JSON saved as .txt still import |
+| 13 | Undo in the menu: at launch, after a dictation, after undoing it | Off, on, off |
+
+Once, Esc didn't reach Settings in a script that didn't check the app was in front; 17/17 closed when it did.
+
+## QA bugs 9, 14, 16, 17 fixed (2026-11-25)
+
+Unit: additions to `microphoneCheckVerdicts`, `spaced…` and the notes migration test (Simulated); 126/126 pass. Real app, isolated data:
+
+| Bug | Check | Result |
+|---|---|---|
+| 9 | Short sound at -37 dBFS / speech / digital silence (SIMULATED audio) | "No speech heard" 1/1 (two longer ones at -38 dBFS passed as a voice) / "Working" 3/3 / "Silent signal" |
+| 14 | Unlabelled controls: 7 pages, 5 Settings sections, onboarding names, Dictionary editor, History editor | 0 |
+| 16 | 8 cursor positions in TextEdit, Safari text area, consecutive dictations; undo | Right every time; undo restores the original text |
+| 17 | Several New notes, then relaunch | At most one blank row on screen, none saved, none after a relaunch |
+
+Corrections to the QA report: in bug 14 the editors' Language pop-ups did have a name (their title element); only plain fields lacked one. Not tested: VoiceOver itself, a steadily noisy room in the microphone test (it can still read as speech).
+
+## QA bug 10 fixed (2026-11-25)
+
+No new unit test (a dialog in the app target); 126/126 pass. Real app, isolated data: the row's Delete action and its mouse button both ask, showing the first 80 characters; Cancel and Esc keep the entry; Delete removes only that entry, also after cancelling another. Delete all, Edit and Copy unchanged.
+
+## QA bug 8 fixed: light-theme captions (2026-11-25)
+
+`inkTertiary` in the light theme is 62 % ink, up from 56 %. Rendered 12 pt text, measured in sRGB (Real device, offscreen render; an opaque control reads its expected 5.18:1):
+
+| Surface | Before | After (light) | Dark, unchanged |
+|---|---|---|---|
+| Canvas | 4.24 | 5.18 | 6.09 |
+| Raised | 4.08 | 4.94 | 5.82 |
+| Selected row | 4.05 | 4.91 | 5.80 |
+| Accent-soft on raised | 3.90 | 4.72 | 5.34 |
+
+Glass over a wallpaper can't be measured this way. **Don't measure contrast from `--render-snapshots` PNGs:** that capture lightens every colour (an opaque 5.18:1 grey reads 3.94:1). No unit test: the colours are in the app target. 126/126 pass.
+
+## QA bug 15 fixed: password fields (2026-11-25)
+
+Unit (Simulated): `passwordFieldsAreRecognised`; 127/127 pass. Real app, isolated data, SIMULATED audio. "Saved" means a History row:
+
+| Case | Expected and seen |
+|---|---|
+| Safari password field ×3 | Copied, not saved |
+| Safari: plain field to password field while recording, and the reverse | Not saved |
+| Safari password field, then switching to TextEdit | Not saved |
+| TextEdit, then switching to a password field | Saved (an ordinary dictation) |
+| Chrome with accessibility asleep: password ×3 / plain field ×2 | Not saved / saved |
+| TextEdit, Safari plain field | Typed and saved |
+| Paste Last afterwards | Still works; from memory |
+| Traces of the test phrases | None in the database, its WAL, the JSON files or the log |
+
+Not tested: native password fields, other browsers, Terminal with Secure Keyboard Entry, without Accessibility permission.
+
+## Windows handover (ADR-27), 2026-11-25
+
+Unit (Simulated): use counts, snippet clashes, one-tap stop, app kinds; **129/129 pass**. Real app on isolated data, SIMULATED audio (loopback):
+
+| Check | Result |
+|---|---|
+| Use original: "I think we should start." becomes "Um, I think, I think we should start."; History row corrected; button gone afterwards; Undo still works | PASS |
+| Use original hidden when nothing was changed; Copy copies and says Copied | PASS |
+| Two dictations: typed pill stays 60 s after the second (was 5 s) | PASS |
+| Double-tap starts, one tap stops and types; also after the shortcut | PASS |
+| EsyType hidden: pill shows, main window stays hidden | PASS |
+| Verbatim typed "Um, I think, I think…" and disabled the Clean switches; Clean restored | PASS |
+| Try it: "Um, I I think the the report is ready ,ok" shows "I think the report is ready, ok" | PASS |
+| Engine line opens Models; Privacy settings opens History & Privacy; "Delete all 8 dictations?" | PASS |
+| Delete All Data on a copy of the real data: Cancel kept all; Clear History kept totals; then everything 0, models kept; real data untouched | PASS |
+| Full screen TextEdit: hold 58/58, hands-free 60/60, real Stop and Undo clicks 78/78 in front | PASS |
+| Clicks outside the capsule reach the window below (10 of 10) | PASS |
+| Pill screenshots over white, black and colour: text 6.0:1 or better, bars 8.2:1 or better, shadow fades out | PASS |
+| New setup steps | Offscreen render only |
+
+Not tested: right Shift by hand, a human voice, hearing the sounds, VoiceOver, other full-screen apps with the new pill.
+
+## Text Cleanup fixes (ADR-28), 2026-11-25
+
+Unit (Simulated): `neverLosesContent` (40 sentences, each also cleaned twice), `cleansWhatItShould` (17), `eachRuleAloneKeepsCapitalsAndSpaces`; **132/132 pass**. QA cases rerun on the new code: 259 of 269 pass, 73 of them new cases (135 of 196 before); of the other 10, two are a space after "Dr." and "e.g.", four are expectations changed on purpose (code is no longer capitalised, the stray comma is gone, three copies stay) and four are the engine's sound notes and outer spaces removed even with every rule off.
+Real app, isolated data, SIMULATED audio: "The password is alpha alpha bravo." and "New York, New York is a famous song." kept whole; "Um, …", "I think, I think …" and "We should, um, leave" cleaned; very very, no no no and 555-1212-555-1212 kept; Hindi doubles kept. "Uh-oh" sometimes comes out as "Oh": the engine's own reading (no Use original offered).
+Not tested: a human voice, the real microphone with this build.
+
+## EsyMeet 11.0: engine window study (ADR-29), 2026-11-25
+
+`ESYTYPE_BENCH_MODEL=<id> ESYTYPE_MEET_CLIPS=<dir> Scripts/test.sh --filter meetingWindow`, one model per process. Clips: 15 meeting sentences (1.2–15.9 s, 331 s in all, ten product names) read by macOS `say` with Samantha, Daniel, Karen and Rishi, 16 kHz mono, kept in the session scratchpad (not in the repo). Time is the faster of two warm runs per clip. Word errors are word-level edits against the sentence (numbers written as digits count as errors in every row). Label: **Real device (M4, 16 GB), Simulated speech**.
+
+| Model | Window | Per clip | Total | Word errors | Names found |
+|---|---|---|---|---|---|
+| Base Q8_0 | normal | 0.114 s | 6.85 s | 6.08 % | 28/40 |
+| Base Q8_0 | short | 0.079 s | 4.75 s | 8.14 % | 25/40 |
+| Small Q8_0 | normal | 0.312 s | 18.73 s | 4.90 % | 30/40 |
+| Small Q8_0 | short | 0.215 s | 12.90 s | 6.67 % | 28/40 |
+| Turbo Q5_0 | normal | 1.354 s | 81.24 s | 4.22 % | 35/40 |
+| Turbo Q5_0 | short | 1.272 s | 76.30 s | 37.75 % | 17/40 |
+| Turbo Q8_0 | normal | 1.403 s | 84.17 s | 4.22 % | 35/40 |
+| Turbo Q8_0 | short | 1.245 s | 74.71 s | 41.27 % | 16/40 |
+
+Turbo with the short window returned single words ("the", "We"), doubled whole sentences and looped ("It's the end." ×5). Unit: `shortWindowCoversTheClip`, `countsWordErrors`; **135/135 pass**.
+Not tested: a human voice, real meeting audio (cross-talk, compression, noise), long silences, a Mac other than the M4.
+
+## Connections: Google Calendar and MCP (ADR-30), 2026-11-25
+
+- **Unit, Simulated (20 tests, `ConnectionsTests`, all pass):** OAuth client file validation and private install; PKCE against the RFC 7636 example; the authorisation URL (read-only scope, S256, no secret); redirect parsing (state mismatch, access denied, favicon ignored); token exchange kept only when the calendar scope was granted; refresh of an expired token; `invalid_grant` forgets tokens; an early 401 refreshes once; offline, HTTP 403 and garbled replies; event decoding (cancelled and time-less skipped, all-day, HTML stripped, rooms dropped, lengths capped); the shared file holds title and time unless details are chosen (0600); MCP fails closed with no file; default output is exactly id, title, start, end, allDay; details only after opt-in, even if the file is edited by hand; ended events dropped, list bounded to 20; disconnect removes the Keychain item and shared file even when revoke fails, and the shared file even when the Keychain refuses; protocol smoke test (initialize, version fallback, initialized, ping, tools/list, tools/call, `server/discover` → -32601, unknown tool, parse error, batch, replies ignored, one line per message); **regression:** with History, notes, dictionary, snippets, insights and a .wav next to the shared file, no method or tool returns their contents or a file path; setup snippets are valid JSON and shell-quoted. Fake transport and in-memory credential store; no network, no Keychain, no live credentials.
+- **Real device (M4, macOS 26.5.2):**
+  - `EsyType --mcp` (debug build) answered `server/discover`, initialize, tools/list and tools/call over stdio in 0.7 s; with sharing off it returned "isn't sharing" (fail closed).
+  - The loopback redirect (same code in a scratch harness): listened on `127.0.0.1:<random>` only (`lsof`), returned 404 to `/favicon.ico`, took the code from the right request, refused a wrong `state` and `access_denied`, stopped on cancel, and left no listener behind.
+  - `KeychainStore` wrote, overwrote, read and deleted a throwaway item in the login Keychain.
+  - Settings ▸ Connections renders in light and dark (offscreen snapshots, no client file): disabled state with its reason and Choose Client File…, five planned services with no buttons, sharing switches disabled with "Connect Google Calendar first", "What AI apps can see now: Nothing", setup tabs.
+  - `Scripts/privacy-check.sh`: all checks pass, including the new network-source and sharing-file checks.
+- **Unverified (needs the owner's Google OAuth client and a Google account):** a real Google sign-in, consent cancelled in the browser, the connected state with real events, Refresh, Disconnect with Google's revoke, Testing-mode refresh-token expiry, and a real Claude Desktop / Claude Code / Cursor session calling the tools. Also unchecked by hand: VoiceOver reading of the new page, keyboard order, and the disconnect confirmation (built with the same `confirmationDialog` as Delete All Data).
+
+### Fixes for QA H1 and M2, 2026-11-26
+
+- **Unit, Simulated (`mcpTimesKeepTheMacsTimeZone`, passes; suite 160/160):** an all-day 16 Jan event in Asia/Kolkata comes out as `2027-01-16T00:00:00+05:30` (and `2027-01-15T18:30:00Z` in UTC); `sharedAt` carries the offset.
+- **Real device, isolated QA copy (fake home, no Google sign-in, sharing and details on):** a shared file with a location was deleted at launch and `--mcp` answered "isn’t sharing"; with the app running, a re-created file was deleted when Connections opened, and the page read "Nothing. AI apps get a message that EsyType isn’t sharing." `TZ=Asia/Kolkata --mcp` returned `+05:30` times.
+- **Planned until a built-in client exists (Real device, 2026-11-26):** the installed app (0.1.0 (20261126.2154), no client file) lists Google Calendar under Planned with no buttons and shows no AI-app cards; the isolated QA copy with a client file placed by hand shows the Calendar card with **Connect** and the AI-app cards. Not observed: a connected calendar with its client file gone; the code keeps the card whenever connected, so Disconnect stays.
+- **Not observed:** the switch turning off in the UI. The test passed `-mcpShareCalendar YES` on the command line, which outranks the saved setting, so the switch still showed on. Unverified with a real Google sign-in that was then deleted.
+
+## EsyMeet 11.1: meeting capture (ADR-31), 2026-11-26
+
+Unit (Simulated): `cutsAtAPauseOnlyAfterFiveSeconds`, `placesChunksByCaptureTime` (gap filled, 20 ms wobble ignored, late audio dropped), `silenceIsNeverAPiece`, `endlessSpeechIsCutAtItsQuietestMomentBefore30Seconds`; all unit tests **159/159 pass** (including another session's new ones).
+
+Real device (M4, macOS 26.5.2), test speech from `say` (Simulated speech): a debug-only probe (`EsyType --meeting-probe <seconds> <file>`) records a meeting and writes each piece's track, time, length and level, never audio or words. "You" = the Microsoft Teams Audio loopback as microphone; "Others" = the MacBook Air speakers.
+
+| Check | Result |
+|---|---|
+| 40 s run: a sentence into the loopback only, one through the speakers only, then both | PASS for placement. **Correction (11.2):** the loopback-only sentence played before the tap had started, so this run did not prove separation; the global tap did record it (see 11.2) |
+| First start of "Others" | 13 s on the very first run (most likely the one-time permission prompt, allowed on screen, not by me); 0.10 s after |
+| 60-minute run, one test sentence per minute on each track (speakers at 15 % speech volume) | PASS: 59 pieces on "You", 68 on "Others" (9 were other sounds the Mac played); 0 reopens; 0 samples dropped |
+| Placement | the two tracks' speech starts within −0.074 to +0.093 s of each other across 59 pairs, first −0.010, last +0.018 (no drift; includes `say` start jitter); placed vs wall clock after 1 h: "You" −0.064 s, "Others" −0.017 s |
+| "Others" while quiet | the tap sent nothing; 12.6 s filled with silence over the hour |
+| Memory (probe, no model) | 21.7–22.4 MB every 5 minutes, no growth |
+
+Not tested: changing the output device or Bluetooth headphones mid-meeting (reopen code untested), wired/USB devices, a denied permission, macOS before 14.2, a real call, a human voice.
+
+## EsyMeet 11.2: session page (ADR-32), 2026-11-26
+
+Real app (debug build, isolated data, models linked read-only), M4, macOS 26.5.2. "You" = the Microsoft Teams Audio loopback as microphone, "Others" = the speakers at 30 % speech volume; test speech from `say` (**Simulated speech**), Small Q8 model. Driven through the accessibility tree.
+
+| Check | Result |
+|---|---|
+| First run: four-line dialogue | FAIL then fixed: "Others" also had the two loopback lines (the global tap records sound sent to any device). Tap limited to the current output device |
+| After the fix: four-line dialogue | PASS: 4/4 lines, right track, time order (0:00 You, 0:10 Others, 0:16 You, 0:21 Others), wording correct |
+| Pause, speak, Resume | PASS: the sentence spoken while paused is missing; times leave the pause out |
+| Window closed during a meeting | PASS: recording carried on; reopening showed it |
+| Menu-bar icon | PASS: accessibility label "EsyType, recording a meeting" while recording, "EsyType" after Stop (red tint not checked by eye) |
+| Stop | PASS: "Not recording", Start again, "Not saved yet" line |
+| Quit while recording, right after speech | first FAIL (last piece queued after the queue closed), then PASS: last piece transcribed 0.7 s after Stop, clean exit, no crash report |
+| Dark and light theme | PASS: `Documentation/screenshots/esymeet-2026-11-26/` (test speech only) |
+| Accessibility labels | timer "Recording, 38 seconds"; meters "You level" / "Others level" with a value; each line read as "0:16, You, …" |
+| Unit tests | **159/159 pass** |
+
+Not tested: real VoiceOver, dictating during a meeting, Copy, the silent-"Others" notice, macOS before 14.2, a real call, a human voice, a meeting longer than a few minutes in the app.
+
+## EsyMeet 11.3: echo on speakers (ADR-33), 2026-11-26
+
+Real app (debug build, isolated data, models linked read-only), M4, macOS 26.5.2. Microphone = **MacBook Air Microphone**, "Others" = **MacBook Air Speakers** at 50 % speech volume, three test sentences from `say` (**Simulated speech**), Small Q8. No headphones, so the microphone heard the speakers.
+
+| Check | Result |
+|---|---|
+| Unit tests `MeetingEchoTests` (echo found, misheard echo, own words kept, talking over Others kept, each word counted once) | PASS |
+| First run | FAIL then fixed: **crash** (Swift exclusive-access check) when the "You" echo was transcribed before its "Others" line. Removing lines read `lines` inside `removeAll`. The echoed lines are now found first, then removed |
+| After the fix: three sentences on speakers | PASS: the 3 "Others" lines are right; both "You" pieces that held the echo (14 s and 6 s) were left out; hint "…2 repeated lines were left out. Headphones give a cleaner transcript." No crash |
+| Installed app and settings | installed app reopened afterwards; the only settings change was `mcpShareCalendar = false`, written by the other session's Connections test app, not this test |
+
+Found, not fixed: with the built-in microphone in a quiet room, Whisper turned near-silence into two "You" lines of symbols (no words). The microphone also picked up people talking in the room, as it should; that screenshot was deleted, so 11.3 has no screenshot.
+
+Not tested: a real call, a human voice talking over the speakers, Bluetooth or external speakers, a loud room. **Unit tests 163/163 pass.**
+
+## EsyMeet 11.4: past meetings (ADR-34), 2026-11-26
+
+Real app (debug build, isolated data and Downloads, models linked read-only), M4, macOS 26.5.2. "You" = Microsoft Teams Audio loopback, "Others" = speakers at 30 %; test speech from `say` (**Simulated speech**), Small Q8.
+
+| Check | Result |
+|---|---|
+| Unit tests `MeetingStoreTests` (save, update, rename, search title/lines/any case/quotes, JSON keys don't match, kept on disk, age limit, Clear History keeps meetings, delete all, text formats) | PASS |
+| Record, Stop | PASS: row saved (2 lines, 19 s), "Saved in Past meetings.", list shows it |
+| Open, Rename (menu + alert) | PASS: lines shown inline; title "Budget sync" in the database and list |
+| Export as Text / Markdown | PASS: both files in Downloads with header, labels and times (the test home first lacked a Downloads folder: "Couldn’t save to Downloads." shown) |
+| Search | PASS: "DESIGN" finds it, "zebra" shows "No meetings match" |
+| Quit and relaunch | PASS: meeting still listed |
+| Delete (menu + confirm) | PASS: row gone from the database |
+| Quit while recording, right after speech | PASS: the last line saved (6.5 s, 1 line), no crash report |
+| "Don’t keep history" | PASS: nothing saved; page says "Not saved: …" |
+| Insights tile | PASS: "2, Meetings transcribed" |
+| Delete All Data | first FAIL: meetings stayed ("database is locked": History and EsyMeet cleared at once on two connections). Fixed with a 5 s busy timeout; test `twoConnectionsCanDeleteAtOnce` fails without it. After the fix: 0 meetings, 0 dictations |
+
+Also seen: the test app's isolation didn't cover two window settings (last page and last Settings tab); they were restored by hand. A macOS prompt asking whether "claude.app" may control Finder appeared during the run and was left for you to answer; it covered the screenshot, which was deleted, so 11.4 has no screenshot.
+
+Not tested: Copy and Copy for AI (they would overwrite your clipboard; their text is the same as the .txt export), real VoiceOver, a long meeting (hundreds of lines), a day limit removing an old meeting. **Unit tests 166/166 pass.**
+
+## EsyMeet 11.5: meeting detection (ADR-35), 2026-11-26
+
+Real app (debug build, isolated data), M4, macOS 26.5.2. A real call wasn't possible without starting the camera (FaceTime) or answering a browser's microphone prompt, so a **stand-in** was used: the test app launched with `-testCallApp co.uk.esyai.esytype`, and a second copy of it recording through `--meeting-probe` (loopback microphone; it already has microphone permission) counted as the call app.
+
+| Check | Result |
+|---|---|
+| Unit tests `CallAppsTests` (Zoom, Chrome and Brave helpers, WebKit GPU = Safari, Teams 2; EsyType, Wispr Flow, Siri, partial IDs and empty don't count) | PASS |
+| Process list on this Mac | Chrome and Brave show as `….helper`, Safari as `com.apple.WebKit.GPU`, FaceTime as `com.apple.avconferenced` |
+| Stand-in starts using the microphone | PASS: panel shows within one 2 s check; VoiceOver sees heading "Meeting detected", the text, Not now and Start |
+| Not now | PASS: panel closes, no meeting |
+| Start | PASS: meeting records, panel closes |
+| Stand-in stops using the microphone while the panel shows | PASS: panel closes by itself |
+| Switch off | PASS: no panel. First run: the switch had no VoiceOver name, now named "Ask to transcribe when a call starts" |
+| Screen capture | the panel doesn't appear in `screencapture` (hidden from screen sharing, as intended), so 11.5 has no screenshot |
+
+Also seen: during the first run someone at the Mac clicked Start in the prompt, then Stop, Start, Stop and closed the window; those clicks weren't the test's. The test app's isolation again leaked two settings (last page, `detectMeetings`); restored by hand.
+
+**Real browser, 2026-11-26:** a separate Chrome (throwaway profile, `--use-fake-ui-for-media-stream` so the test page needn't be allowed by hand; your own Chrome profile untouched) opened a local page that holds the microphone (`getUserMedia`, nothing recorded or sent). Core Audio showed `com.google.Chrome.helper` using input. PASS: prompt "Chrome is using the microphone. Transcribe it with EsyMeet?" after one check; closing that Chrome closed the prompt; on a second run Start began recording and closed the prompt.
+
+**FaceTime:** this FaceTime has no Create Link, so a test needs a real call with someone; not done. FaceTime open with its camera preview doesn't use the microphone, so it correctly shows no prompt.
+
+**Still to check (you):** a FaceTime call, Safari, Zoom if installed. **Unit tests 167/167 pass.**
+
+## Chrome insertion fix (release QA bug 1, ADR-36), 2026-11-27
+
+Real app `build/EsyType.app` 0.1.0 (20261127.1525), isolated data, M4, macOS 26.5.2, Chrome 158.0.8127.88 with a throwaway profile (a new Chrome each run, so its accessibility started asleep: `-25212` checked before every run). Speech: `say` through the loopback microphone (**Simulated audio**), hold-to-talk, text box focused by the page.
+
+| Check | Result |
+|---|---|
+| Probe: what wakes a fresh Chrome | `AXManualAccessibility`: no (`-25205`). Reading 401 elements of the tree: no. Reading the window: no. `AXEnhancedUserInterface`: yes, after 2014–2036 ms |
+| Probe: switch it back off | Chrome is asleep again at once (`-25212` for the next 60 s) |
+| 4 sentences, each into a new Chrome | **PASS 4/4**: pill "Typed into Google Chrome", text in the box, clipboard restored. Before the fix: copied 3/3 |
+| "Hello." with 1.6 s of recording | **PASS**: typed. Insertion came 2.9 s after the switch, so the 3 s wait wasn't needed |
+| Chrome after Finder comes to the front | **PASS**: asleep again (`-25212`) |
+| Log | `Focused element unavailable: AXError -25212`, `Asked the app to turn on its accessibility`, then `Dictation inserted`; no text |
+| Unit tests | 167/167 pass |
+
+**Not checked:** the 3 s wait itself (no dictation here was shorter than Chrome's wake), Electron apps, Edge/Brave/Arc, a human voice, a window manager moving Chrome while it's awake, and undo in Chrome. Your settings were backed up and are unchanged.
+
+**More checks, 2026-11-27** (same build and setup; each in a new Chrome with accessibility asleep):
+
+| Check | Result |
+|---|---|
+| Text field, contenteditable | **PASS**: typed (text field twice; the first run, right after launch, also showed a stray "No speech detected" pill from the test's first key press) |
+| Password field | **PASS**: copied, not saved to History (45 entries before and after), log "Not saved to History: a password field has focus" |
+| Paste Last (⌃⌘V) straight after opening Chrome: the 3 s wait | **PASS 4/5**: waited about 2 s (19 checks), then typed. 1 miss: accessibility was switched off 0.2 s into the wait, as if another app had come to the front; not reproduced in 4 more tries (the Codex app was coming to the front between test windows) |
+| Brave 1.x, throwaway profile | **PASS**: typed; asleep again after leaving Brave |
+| Undo (⌃⌘Z) in Chrome textarea, text field, contenteditable | **FAIL 3/3**: "Can’t undo in this app: it doesn’t let EsyType select text". Chrome accepts the selection but applies it within 20 ms; `undoLast` checks at once. Not caused by the fix (Undo code unchanged); before it, Chrome never typed, so Undo never showed |
+| Moving or resizing a Chrome window by Accessibility (as window managers do) | accessibility **off**: every move and resize landed in 7–22 ms. **On**: the first landed, the second didn't land within 3 s. So the switch must stay off outside dictation, as built |
+
+**Still not checked:** Electron apps, Edge and Arc (not installed), Align itself, a human voice.
+
+## Undo in Chrome (ADR-36), 2026-12-01
+
+Real app `build/EsyType.app` 0.1.0 (20261201.1819), isolated data, Chrome 158.0.8127.88 throwaway profile (new Chrome each run, accessibility asleep), **Simulated audio**. Fix: `undoLast` now gives the app up to 200 ms to apply the selection and the replacement (`settles`), because Chrome applies them a few ms later.
+
+| Check | Result |
+|---|---|
+| Dictate, then ⌃⌘Z: Chrome textarea, text field, contenteditable | **PASS 3/3**: "Undo last dictation: done"; each box back to exactly its text before the dictation. Before the fix: 3/3 "doesn’t let EsyType select text" |
+| Same in TextEdit (native, no wait needed) | **PASS**: typed in 0.56 s, undone exactly |
+| Unit tests | 167/167 pass |
+
+Also seen: a midnight clean-up of the scratch folder deleted the test page, so the first runs loaded Chrome's error page and copied (correct: no text box). Recreated and rerun. **Not checked:** Undo after dictating over selected text in Chrome, Electron apps.

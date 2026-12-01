@@ -6,6 +6,8 @@ import SwiftUI
 /// of app. Everything is worked out on this Mac from daily totals (numbers only, no text).
 struct InsightsView: View {
     let insights: InsightsModel
+    /// Saved EsyMeet meetings.
+    var meetings = 0
     @AppStorage(Pref.typingWPM) private var typingWPM = 40.0
     @State private var showWorking = false
     /// Drives the entrance animations; set when the page opens. Reduce Motion shows everything at once.
@@ -73,7 +75,7 @@ struct InsightsView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Words per day").font(.esy(14, .semibold))
-                Text("\(total.formatted()) words in \(range) days").font(.esy(12)).foregroundStyle(Brand.inkTertiary)
+                Text("\(counted(total, "word")) in \(range) days").font(.esy(12)).foregroundStyle(Brand.inkTertiary)
                 Spacer()
                 Picker("Range", selection: $range.animation(reduceMotion ? nil : .easeInOut(duration: 0.5))) {
                     Text("7 days").tag(7)
@@ -122,7 +124,7 @@ struct InsightsView: View {
             .frame(height: 180)
             .animation(entrance(0.15, duration: 0.9), value: appeared)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Words per day for the last \(range) days: \(total) words, \(active) active \(active == 1 ? "day" : "days"), average \(Int(average.rounded())) on active days")
+            .accessibilityLabel("Words per day for the last \(range) days: \(counted(total, "word")), \(counted(active, "active day")), average \(Int(average.rounded())) on active days")
         }
         .esyGlassCard()
     }
@@ -138,10 +140,10 @@ struct InsightsView: View {
             AnyView(tile(Double(all.words), { Int($0).formatted() }, "Words dictated", all.since.map { "since \(Self.day($0))" } ?? "none yet")),
             AnyView(tile(Double(all.wordsPerMinute), { "\(Int($0))" }, "Words per minute", "speaking, not typing")),
             AnyView(tile(all.secondsSaved(typingWPM: typingWPM), { Self.duration($0) }, "Time saved", "at \(Int(typingWPM)) wpm typing") {
-                Button("How?") { showWorking.toggle() }.buttonStyle(.plain).font(.esy(12, .semibold)).foregroundStyle(Brand.accentInk)
+                Button { showWorking.toggle() } label: { Text("How?").frame(minWidth: 32, minHeight: 32).contentShape(Rectangle()) }.buttonStyle(.plain).font(.esy(12, .semibold)).foregroundStyle(Brand.accentInk)
                     .popover(isPresented: $showWorking) { working(all).padding(16).frame(width: 300) }
             }),
-            AnyView(tile(nil, { _ in "—" }, "Meetings transcribed", "comes with EsyMeet")),
+            AnyView(tile(Double(meetings), { Int($0).formatted() }, "Meetings transcribed", "saved in EsyMeet")),
         ]
     }
 
@@ -202,7 +204,7 @@ struct InsightsView: View {
                                     .opacity(appeared ? 1 : 0)
                                     .scaleEffect(appeared ? 1 : 0.3)
                                     .animation(entrance(0.25 + Double(week) * 0.025 + Double(row) * 0.012, duration: 0.45), value: appeared)
-                                    .help("\(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))): \(words.formatted()) words")
+                                    .help("\(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))): \(counted(words, "word"))")
                             }
                         }
                     }
@@ -210,14 +212,14 @@ struct InsightsView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Activity: \(active) \(active == 1 ? "day" : "days") with dictation in the last \(Self.weeks) weeks; busiest day \(busiest) words")
+            .accessibilityLabel("Activity: \(counted(active, "day")) with dictation in the last \(Self.weeks) weeks; busiest day \(counted(busiest, "word"))")
             Spacer(minLength: 0)
             Rectangle().fill(Brand.hairline).frame(height: 1)
             let best = days.max { $0.words < $1.words }
             HStack(spacing: 0) {
                 mini("\(insights.log.streak())", "day streak")
                 mini(best.map { $0.words > 0 ? $0.date.formatted(.dateTime.day().month(.abbreviated)) : "—" } ?? "—",
-                     "busiest day\(busiest > 0 ? " · \(busiest.formatted()) words" : "")")
+                     "busiest day\(busiest > 0 ? " · \(counted(busiest, "word"))" : "")")
                 mini(active > 0 ? (days.map(\.words).reduce(0, +) / active).formatted() : "—", "words a day when active")
             }
         }
@@ -251,12 +253,12 @@ struct InsightsView: View {
         let week = insights.log.wordsPerDay(count: weekday + 1, endingOn: today, calendar: calendar).map(\.words)
             + Array(repeating: -1, count: 6 - weekday) // days still to come
         let busiest = max(1, week.max() ?? 1)
-        let shares = insights.log.categoryShares()
+        let shares = insights.log.categoryShares(lastDays: weekday + 1) // since Monday, like the bars above
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 Text("This week").font(.esy(14, .semibold))
                 Spacer()
-                Text("\(week.filter { $0 > 0 }.reduce(0, +).formatted()) words").font(.esy(12)).foregroundStyle(Brand.inkTertiary)
+                Text(counted(week.filter { $0 > 0 }.reduce(0, +), "word")).font(.esy(12)).foregroundStyle(Brand.inkTertiary)
             }
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach(0..<7, id: \.self) { day in
@@ -269,7 +271,7 @@ struct InsightsView: View {
                                         style: StrokeStyle(lineWidth: 1, dash: words < 0 ? [3] : [])))
                             .frame(height: words <= 0 ? 6 : max(8, 72 * CGFloat(words) / CGFloat(busiest) * (appeared ? 1 : 0.05)))
                             .animation(entrance(0.35 + Double(day) * 0.06), value: appeared)
-                            .help(words < 0 ? "" : "\(words.formatted()) words")
+                            .help(words < 0 ? "" : counted(words, "word"))
                         Text(["M", "T", "W", "T", "F", "S", "S"][day]).font(.esy(10.5, isToday ? .semibold : .regular))
                             .foregroundStyle(isToday ? Brand.ink : Brand.inkTertiary)
                     }
@@ -278,7 +280,7 @@ struct InsightsView: View {
             }
             .frame(height: 92, alignment: .bottom)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("This week: " + (0...weekday).map { "\(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][$0]) \(max(0, week[$0])) words" }.joined(separator: ", "))
+            .accessibilityLabel("This week: " + (0...weekday).map { "\(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][$0]) \(counted(max(0, week[$0]), "word"))" }.joined(separator: ", "))
             Rectangle().fill(Brand.hairline).frame(height: 1)
             VStack(alignment: .leading, spacing: 10) {
                 if shares.isEmpty {
@@ -313,7 +315,7 @@ struct InsightsView: View {
         let typing = Double(summary.words) / typingWPM * 60
         return VStack(alignment: .leading, spacing: 6) {
             Text("How time saved is worked out").font(.esy(13, .semibold))
-            Text("Typing \(summary.words) words at \(Int(typingWPM)) wpm: \(Self.duration(typing))")
+            Text("Typing \(counted(summary.words, "word")) at \(Int(typingWPM)) wpm: \(Self.duration(typing))")
             Text("minus speaking: \(Self.duration(summary.spokenSeconds))")
             Text("minus waiting for the text: \(Self.duration(summary.processingSeconds))")
             Text("= \(Self.duration(summary.secondsSaved(typingWPM: typingWPM))) saved").font(.esy(13, .semibold))

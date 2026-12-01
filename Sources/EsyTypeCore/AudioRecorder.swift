@@ -21,6 +21,9 @@ public final class AudioRecorder: @unchecked Sendable {
     public var onStarted: @Sendable () -> Void = {}
     /// Called once when recording stops by itself: the length limit was reached, or the input went away.
     public var onEnded: @Sendable () -> Void = {}
+    /// Set before `start()` for meetings: each chunk goes here with its capture host time, nothing is kept
+    /// and there's no length limit.
+    public var onChunk: (@Sendable (_ chunk: [Float], _ hostTime: UInt64) -> Void)?
 
     /// Set before `start()`: the microphone's Core Audio UID, "" for the system default.
     public var deviceUID = ""
@@ -66,17 +69,20 @@ public final class AudioRecorder: @unchecked Sendable {
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0,
               let converter = AVAudioConverter(from: inputFormat, to: Self.format) else { throw RecorderError.noMicrophone }
         converter.downmix = true
-        input.installTap(onBus: 0, bufferSize: 2048, format: inputFormat) { [weak self] buffer, _ in
+        let onChunk = onChunk
+        input.installTap(onBus: 0, bufferSize: 2048, format: inputFormat) { [weak self] buffer, time in
             guard let self else { return }
             let chunk = Self.convert(buffer, with: converter)
             let (running, first, full) = self.capture.withLock { capture in
                 guard capture.running else { return (false, false, false) }
+                if onChunk != nil { defer { capture.started = true }; return (true, !capture.started, false) }
                 capture.samples.append(contentsOf: chunk.prefix(limit - capture.samples.count))
                 defer { capture.started = true }
                 return (true, !capture.started, capture.samples.count >= limit)
             }
             guard running else { return }
             if first { self.onStarted() }
+            onChunk?(chunk, time.hostTime)
             self.onAudio(Self.rms(chunk), Double(chunk.count) / Self.sampleRate)
             if full { self.endBySelf() }
         }

@@ -68,9 +68,16 @@ public enum MicrophoneCheck: Equatable, Sendable {
 
     public init(_ samples: [Float]) {
         let peak = AudioRecorder.peakDecibels(samples)
+        // The same test as dictation, so one loud moment (a click, a noisy room) isn't taken for a voice.
+        var monitor = RecordingMonitor(start: 0, limit: .infinity, silenceWarning: nil)
+        for start in stride(from: 0, to: samples.count, by: 1_600) {
+            let chunk = Array(samples[start..<min(start + 1_600, samples.count)])
+            monitor.audio(rms: AudioRecorder.rms(chunk), seconds: Double(chunk.count) / AudioRecorder.sampleRate,
+                          at: Double(start + chunk.count) / AudioRecorder.sampleRate)
+        }
         if samples.isEmpty { self = .noAudio }
         else if !samples.contains(where: { $0 != 0 }) { self = .silentSignal }
-        else if 20 * log10(RecordingMonitor.speechRMS) > peak { self = .tooQuiet(dBFS: peak) }
+        else if !monitor.heardSpeech { self = .tooQuiet(dBFS: peak) }
         else { self = .working(dBFS: peak) }
     }
 }

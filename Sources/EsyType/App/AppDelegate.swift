@@ -1,4 +1,5 @@
 import AppKit
+import EsyTypeCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
@@ -11,11 +12,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private let dictionary = DictionaryModel()
     private let snippets = SnippetModel()
     private let insights = InsightsModel()
+    private let meeting = MeetingModel()
     private lazy var windows = WindowController(permissions: permissions, models: models, history: history, dictionary: dictionary,
-                                                     snippets: snippets, insights: insights)
+                                                     snippets: snippets, insights: insights, meeting: meeting)
     private lazy var modelItem = disabled("No speech model installed")
     private var dictation: DictationController?
     private var statusItem: NSStatusItem?
+    private var detector: MeetingDetector?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Another copy (e.g. one in Applications, one in a build folder) already runs: show it instead of competing for the shortcuts.
@@ -31,6 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             OverlayController.hideFromCaptureKey: true,
         ])
         Appearance.apply()
+        // ADR-30: AI apps see calendar events only while signed in with sharing on; fail closed after a crash mid-change.
+        CalendarConnection.stopSharingUnlessConnected()
         dictation = DictationController(overlay: overlay, models: models, history: history, dictionary: dictionary,
                                          snippets: snippets, insights: insights)
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
@@ -42,6 +47,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         item.button?.setAccessibilityLabel("EsyType")
         item.menu = makeMenu()
         statusItem = item
+        meeting.transcribe = { [weak self] samples in
+            guard let dictation = self?.dictation else { throw CancellationError() }
+            return try await dictation.transcribeMeetingPiece(samples)
+        }
+        meeting.onRecording = { [weak item] recording in // red while EsyMeet records
+            item?.button?.contentTintColor = recording ? .systemRed : nil
+            item?.button?.setAccessibilityLabel(recording ? "EsyType, recording a meeting" : "EsyType")
+        }
+        detector = MeetingDetector(meeting: meeting) { [weak self] in
+            UserDefaults.standard.set(MainWindowView.Destination.meet.rawValue, forKey: "mainWindowSection")
+            self?.windows.show(.main)
+        }
+        detector?.start()
         NSApp.mainMenu = makeMainMenu()
 
         if !UserDefaults.standard.bool(forKey: Self.onboardingDoneKey) {
@@ -60,15 +78,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     // Input Monitoring may have just been allowed in System Settings.
     func applicationDidBecomeActive(_ notification: Notification) { dictation?.hotkeys.enableHoldKey() }
 
-    func applicationWillTerminate(_ notification: Notification) { dictation?.shutDown() }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let dictation else { return .terminateNow }
+        Task {
+            await self.meeting.shutDown() // first: its pieces use the dictation engine
+            await dictation.shutDown()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
 
     // Menu-bar apps keep running with no windows open.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
-        menu.addItem(disabled("EsyType \(version) · Beta"))
+        menu.addItem(disabled("EsyType \(AboutTab.version) · Beta"))
         menu.addItem(modelItem)
         menu.delegate = self
         menu.addItem(.separator())
@@ -142,11 +167,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func undoLast() { dictation?.undoLast() }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        item.action != #selector(pasteLast) || dictation?.lastTranscript != nil
+        switch item.action {
+        case #selector(pasteLast): dictation?.lastTranscript != nil
+        case #selector(undoLast): TextInserter.last != nil
+        default: true
+        }
     }
     @objc private func previewOverlay() { overlay.playPreview() }
     @objc private func openMain() { windows.show(.main) }
-    @objc private func openSettings() { windows.show(.settings) }
+    @objc private func openSettings() { windows.showSettings() }
     @objc private func openOnboarding() { windows.show(.onboarding) }
 }
 

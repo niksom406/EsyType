@@ -1,5 +1,21 @@
+import CoreAudio
 import EsyTypeCore
 import Testing
+
+/// Real device: a private aggregate, like the one macOS makes while EsyType records, is left out. A shared one stays
+/// (checked 2026-11-25, not repeated here: a crash would leave it on the Mac).
+@Test func leavesOutPrivateAggregates() throws {
+    let input = try #require(AudioInputs.all().first { $0.id == AudioInputs.defaultID })
+    let uid = "co.uk.esyai.esytype.test.private"
+    var id = AudioDeviceID(0)
+    let description: [String: Any] = [
+        kAudioAggregateDeviceUIDKey: uid, kAudioAggregateDeviceNameKey: "EsyType test", kAudioAggregateDeviceIsPrivateKey: true,
+        kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: input.uid]],
+    ]
+    try #require(AudioHardwareCreateAggregateDevice(description as CFDictionary, &id) == noErr)
+    defer { AudioHardwareDestroyAggregateDevice(id) }
+    #expect(!AudioInputs.all().contains { $0.uid == uid })
+}
 
 /// Real device: reads this Mac's Core Audio devices.
 @Test func listsThisMacsMicrophones() throws {

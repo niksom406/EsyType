@@ -17,17 +17,18 @@ struct ScratchpadView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            PageTitle("Scratchpad")
-            PageHero("scratchpad", headline: Text("Think out ") + Text("loud").italic() + Text("."),
+            PageHero("scratchpad", title: "Scratchpad", headline: Text("Think out ") + Text("loud").italic() + Text("."),
                      message: "Notes that save themselves as you write or dictate. Click in a note, hold your shortcut and speak: the text goes in at the cursor.",
                      glow: Color(hex: 0x4ADE80)) {
                 HeroButton("New note") { newNote() }
-                if let note = notes.selected, !note.text.isEmpty { HeroChip("\(note.words) words in this note") }
+                if let note = notes.selected, !note.text.isEmpty { HeroChip("\(counted(note.words, "word")) in this note") }
             }
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 16) {
                     list.frame(width: 290)
-                    editor
+                    // A fixed ideal width, so only the window's width picks the layout. Sized by its content, the
+                    // editor was swapped for another on the first letter and lost focus.
+                    editor.frame(minWidth: 360, idealWidth: 360, maxWidth: .infinity)
                 }
                 VStack(spacing: 16) { list; editor }
             }
@@ -73,7 +74,7 @@ struct ScratchpadView: View {
                         Button { notes.selection = note.id } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(note.title).font(.esy(14, on ? .semibold : .medium)).lineLimit(1)
-                                Text("\(note.modified.formatted(.relative(presentation: .named))) · \(note.words) words")
+                                Text("\(note.modified.formatted(.relative(presentation: .named))) · \(counted(note.words, "word"))")
                                     .font(.esy(12)).foregroundStyle(Brand.inkTertiary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -96,7 +97,8 @@ struct ScratchpadView: View {
         let note = notes.selected
         return VStack(alignment: .leading, spacing: 12) {
             ZStack(alignment: .topLeading) {
-                TextEditor(text: Binding(get: { note?.text ?? "" }, set: { text in
+                // Read live: a copy captured when drawn overwrote a fast second letter.
+                TextEditor(text: Binding(get: { notes.selected?.text ?? "" }, set: { text in
                     if let id = notes.selection { notes.update(id, text: text) } else { notes.newNote(); notes.update(notes.selection!, text: text) }
                 }))
                 .font(.esy(16)).lineSpacing(3).scrollContentBackground(.hidden).padding(14)
@@ -112,7 +114,7 @@ struct ScratchpadView: View {
             .background(Brand.surfaceRaised.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.hairlineStrong))
             HStack(spacing: 8) {
-                Text("\(note?.words ?? 0) words").font(.esy(13)).foregroundStyle(Brand.inkTertiary)
+                Text(counted(note?.words ?? 0, "word")).font(.esy(13)).foregroundStyle(Brand.inkTertiary)
                 Spacer()
                 let empty = (note?.text ?? "").isEmpty
                 PillButton(title: "Copy all", systemImage: "doc.on.doc") {

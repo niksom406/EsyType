@@ -4,9 +4,10 @@ import SwiftUI
 /// EsyType design tokens, matching the Windows "Next Generation" design (artifact 1LemoizD2hmuqncJKFsBBn, 2026-11-22):
 /// the same light and dark palettes, purple accent, Georgia italic for display and the system sans for text.
 enum Brand {
-    // The waveform / mark gradient, bottom to top: blue → accent → amber.
+    // The voice wave, bottom to top: blue → white → amber, the logo's colours (owner decision, 25 Nov 2026).
+    // On light surfaces the white middle would vanish, so it is a mid grey there.
     static let markBlue = Color(hex: 0x27669A)
-    static let markMid = Color(light: 0x5A2FC2, dark: 0xA78BFA)
+    static let markMid = Color(light: 0x8B90A0, dark: 0xFFFFFF)
     static let markAmber = Color(hex: 0xDFA164)
     static let markGradient = LinearGradient(colors: [markAmber, markMid, markBlue], startPoint: .top, endPoint: .bottom)
 
@@ -20,7 +21,7 @@ enum Brand {
     static let hairlineStrong = Color(light: 0x15121C, dark: 0xFFFFFF, lightAlpha: 0.22, darkAlpha: 0.22)
     static let ink = Color(light: 0x15121C, dark: 0xFFFFFF)
     static let inkSecondary = Color(light: 0x15121C, dark: 0xFFFFFF, lightAlpha: 0.74, darkAlpha: 0.76)
-    static let inkTertiary = Color(light: 0x15121C, dark: 0xFFFFFF, lightAlpha: 0.56, darkAlpha: 0.54)
+    static let inkTertiary = Color(light: 0x15121C, dark: 0xFFFFFF, lightAlpha: 0.64, darkAlpha: 0.54) // 4.5:1 on every light surface
 
     // Accent (--accent, --accent-ink, --accent-soft).
     static let accent = Color(light: 0x6B3FD4, dark: 0x8350E8)
@@ -40,7 +41,7 @@ enum Brand {
     // Meaning (--ok, --warn, --rec). Text-safe contrast in both themes.
     static let recording = Color(light: 0xDC2626, dark: 0xEF4444)
     static let success = Color(light: 0x15803D, dark: 0x4ADE80)
-    static let warning = Color(light: 0xA16207, dark: 0xF2B04A)
+    static let warning = Color(light: 0x8A5206, dark: 0xF2B04A)
 }
 
 /// System sans for interface text (Windows uses Segoe UI), Georgia italic for display moments, and a monospaced

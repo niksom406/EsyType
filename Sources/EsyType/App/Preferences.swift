@@ -7,6 +7,7 @@ enum Pref {
     static let modelID = "modelID" // "" = the recommended model
     static let language = "language" // "" = auto-detect
     static let translate = "translateToEnglish"
+    static let verbatim = "verbatim" // Style ▸ Verbatim: no Clean rules, without changing their switches
     static let removeFillers = "removeFillers" // Text Cleanup ▸ fillers (key kept from Phase 7)
     static let cleanRepeatedWords = "cleanRepeatedWords"
     static let cleanRepeatedPhrases = "cleanRepeatedPhrases"
@@ -29,9 +30,13 @@ enum Pref {
     static let noSpeechWarning = "noSpeechWarning"
     static let silenceSeconds = "silenceSeconds"
     static let maxRecordingSeconds = "maxRecordingSeconds" // ADR-17: 20 min default, 30 min hard cap
+    static let detectMeetings = "detectMeetings" // ADR-35: ask when a call app starts using the microphone
+    static let mcpSharing = "mcpShareCalendar" // ADR-30: AI apps may read upcoming events (off by default)
+    static let mcpShareDetails = "mcpShareCalendarDetails" // location, notes, attendees, links (off by default)
 
     static var cleanupOptions: CleanupOptions {
         let d = UserDefaults.standard
+        if d.bool(forKey: verbatim) { return CleanupOptions(fillers: false, repeatedWords: false, repeatedPhrases: false, punctuation: false, capitalisation: false) }
         return CleanupOptions(fillers: d.bool(forKey: removeFillers), repeatedWords: d.bool(forKey: cleanRepeatedWords),
                               repeatedPhrases: d.bool(forKey: cleanRepeatedPhrases), punctuation: d.bool(forKey: cleanPunctuation),
                               capitalisation: d.bool(forKey: cleanCapitalisation))
@@ -39,19 +44,19 @@ enum Pref {
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
-            modelID: "", language: "", translate: false, removeFillers: true,
+            modelID: "", language: "", translate: false, verbatim: false, removeFillers: true,
             cleanRepeatedWords: true, cleanRepeatedPhrases: true, cleanPunctuation: true, cleanCapitalisation: true,
-            historyDays: 30, saveSourceApp: true,
+            historyDays: 30, saveSourceApp: true, detectMeetings: true,
             holdKey: HoldKey.rightOption.rawValue, toggleShortcut: ToggleShortcut.controlOptionSpace.rawValue,
-            doubleTap: true, typingWPM: 40.0, dictionaryHints: false, builtInNames: true, userName: "", meetingName: "", microphoneUID: "", startSound: true, stopSound: true, soundVolume: 0.5,
-            noSpeechWarning: true, silenceSeconds: 5, maxRecordingSeconds: 20 * 60,
+            doubleTap: true, typingWPM: 40.0, dictionaryHints: false, builtInNames: true, userName: "", meetingName: "", microphoneUID: "", startSound: false, stopSound: false, soundVolume: 0.5,
+            noSpeechWarning: true, silenceSeconds: 5, maxRecordingSeconds: 20 * 60, mcpSharing: false, mcpShareDetails: false,
         ])
     }
 }
 
 /// The key held for push-to-talk. Watched by a listen-only event tap (Input Monitoring).
 enum HoldKey: String, CaseIterable, Identifiable {
-    case rightOption, rightCommand, off
+    case rightOption, rightCommand, rightShift, off
     var id: Self { self }
 
     static var current: HoldKey { HoldKey(rawValue: UserDefaults.standard.string(forKey: Pref.holdKey) ?? "") ?? .rightOption }
@@ -60,15 +65,23 @@ enum HoldKey: String, CaseIterable, Identifiable {
         switch self {
         case .rightOption: "Right ⌥ Option"
         case .rightCommand: "Right ⌘ Command"
+        case .rightShift: "Right ⇧ Shift"
         case .off: "Off"
         }
     }
-    var keyCap: String? { self == .off ? nil : self == .rightOption ? "Right ⌥" : "Right ⌘" }
-    var keyCode: Int64 { self == .rightCommand ? Int64(kVK_RightCommand) : Int64(kVK_RightOption) }
+    var keyCap: String? {
+        switch self {
+        case .rightOption: "Right ⌥"
+        case .rightCommand: "Right ⌘"
+        case .rightShift: "Right ⇧"
+        case .off: nil
+        }
+    }
+    var keyCode: Int64 { Int64(self == .rightCommand ? kVK_RightCommand : self == .rightShift ? kVK_RightShift : kVK_RightOption) }
     /// NX_DEVICE*KEYMASK bits: this key, and the same key on the left.
-    var deviceMask: UInt64 { self == .rightCommand ? 0x10 : 0x40 }
-    var leftDeviceMask: UInt64 { self == .rightCommand ? 0x08 : 0x20 }
-    var flag: CGEventFlags { self == .rightCommand ? .maskCommand : .maskAlternate }
+    var deviceMask: UInt64 { self == .rightCommand ? 0x10 : self == .rightShift ? 0x04 : 0x40 }
+    var leftDeviceMask: UInt64 { self == .rightCommand ? 0x08 : self == .rightShift ? 0x02 : 0x20 }
+    var flag: CGEventFlags { self == .rightCommand ? .maskCommand : self == .rightShift ? .maskShift : .maskAlternate }
 }
 
 /// The press-to-start, press-to-stop shortcut. A Carbon hot key (no permission needed).

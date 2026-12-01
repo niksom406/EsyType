@@ -3,6 +3,10 @@
 // Provisional artwork: replace once EsyAI supplies master logo files.
 import AppKit
 
+func rgb(_ hex: Int, _ alpha: CGFloat = 1) -> NSColor {
+    NSColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+}
+
 func drawIcon(pixels: Int) -> NSBitmapImageRep {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8,
                                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
@@ -13,17 +17,21 @@ func drawIcon(pixels: Int) -> NSBitmapImageRep {
 
     let body = NSRect(x: 100 * s, y: 100 * s, width: 824 * s, height: 824 * s)
     let squircle = NSBezierPath(roundedRect: body, xRadius: 185 * s, yRadius: 185 * s)
-    NSGradient(starting: NSColor(white: 0.12, alpha: 1), ending: NSColor(white: 0.02, alpha: 1))!.draw(in: squircle, angle: -90)
+    // The in-app banner's night purple, with a soft lavender glow behind the wave.
+    NSGradient(colors: [rgb(0x050507), rgb(0x14102A), rgb(0x2A1A3F)])!.draw(in: squircle, angle: 45)
+    NSGraphicsContext.saveGraphicsState()
+    squircle.addClip()
+    NSGradient(starting: rgb(0xA78BFA, 0.30), ending: rgb(0xA78BFA, 0))!
+        .draw(fromCenter: NSPoint(x: 512 * s, y: 540 * s), radius: 0, toCenter: NSPoint(x: 512 * s, y: 540 * s), radius: 420 * s, options: [])
+    NSGraphicsContext.restoreGraphicsState()
     NSColor(white: 1, alpha: 0.10).setStroke()
     squircle.lineWidth = 3 * s
     squircle.stroke()
 
-    // Waveform bars, blue (top) to amber (bottom) across the whole wave height.
+    // Waveform bars in the in-app wave's colours: amber (top), lavender, blue (bottom).
     let heights: [CGFloat] = [0.22, 0.42, 0.66, 0.88, 1.0, 0.8, 0.58, 0.38]
     let barWidth = 40 * s, gap = 30 * s, maxHeight = 460 * s, midY = 512 * s
-    let gradient = NSGradient(colors: [NSColor(srgbRed: 0x28 / 255, green: 0x79 / 255, blue: 0xAB / 255, alpha: 1),
-                                       NSColor(srgbRed: 0x9A / 255, green: 0x98 / 255, blue: 0x8F / 255, alpha: 1),
-                                       NSColor(srgbRed: 0xDB / 255, green: 0xAE / 255, blue: 0x7E / 255, alpha: 1)])!
+    let gradient = NSGradient(colors: [rgb(0xDFA164), rgb(0xA78BFA), rgb(0x27669A)])!
     let bars = NSBezierPath()
     var x = 221 * s // centres bars + cursor (582 pt wide) on the grid
     for h in heights {

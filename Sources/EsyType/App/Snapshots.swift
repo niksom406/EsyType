@@ -54,7 +54,13 @@ enum Snapshots {
         render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),
                               snippets: SnippetModel(store: SnippetStore(url: folder.appending(path: "snapshot-snippets.json"))),
                               insights: InsightsModel(store: InsightsStore(url: folder.appending(path: "snapshot-insights.json"))),
-                              permissions: permissions, openSettings: {}), NSSize(width: 1120, height: 740), "main", folder)
+                              permissions: permissions, settings: SettingsPresenter(), meeting: MeetingModel(url: historyURL)), NSSize(width: 1120, height: 740), "main", folder)
+        let openSettings = SettingsPresenter()
+        openSettings.open()
+        render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),
+                              snippets: SnippetModel(store: SnippetStore(url: folder.appending(path: "snapshot-snippets.json"))),
+                              insights: InsightsModel(store: InsightsStore(url: folder.appending(path: "snapshot-insights.json"))),
+                              permissions: permissions, settings: openSettings, meeting: MeetingModel(url: historyURL)), NSSize(width: 1280, height: 860), "main-settings", folder)
         render(ModelsView(models: models).padding(40), NSSize(width: 720, height: 560), "models", folder)
         for step in OnboardingView.Step.allCases {
             render(OnboardingView(permissions: permissions, models: models, onFinish: {}, step: step),
@@ -69,12 +75,10 @@ enum Snapshots {
             for i in 0..<28 { model.levels.append(Float(0.25 + 0.7 * abs(sin(Double(i) * 0.55)))) }
             render(OverlayView(model: model), NSSize(width: 460, height: 96), "overlay-\(index)", folder)
         }
-        let settings = SettingsTabs.make(permissions: permissions, models: models, history: history)
-        for (index, item) in settings.tabViewItems.enumerated() {
-            settings.selectedTabViewItemIndex = index
-            if let view = item.viewController?.view {
-                capture(view, NSSize(width: 660, height: max(view.fittingSize.height, 200)), "settings-\(index)", folder)
-            }
+        for pane in SettingsView.Pane.allCases {
+            UserDefaults.standard.set(pane.rawValue, forKey: "settingsPane")
+            render(SettingsView(permissions: permissions, models: models, history: history, calendar: CalendarConnection()), NSSize(width: 1080, height: 900),
+                   "settings-\(pane.rawValue)", folder)
         }
         return true
     }

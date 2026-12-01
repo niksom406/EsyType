@@ -48,10 +48,13 @@ struct MainWindowView: View {
     let snippets: SnippetModel
     let insights: InsightsModel
     let permissions: Permissions
-    let openSettings: () -> Void
+    let settings: SettingsPresenter
+    let meeting: MeetingModel
+    @AppStorage(Pref.modelID) private var modelID = "" // redraws the engine line when Settings changes the model
     @AppStorage("mainWindowSection") private var remembered = Destination.dictation.rawValue
     @State private var selection: Destination?
     @State private var notes = NotesModel()
+    @State private var calendar = CalendarConnection()
 
     var body: some View {
         HStack(spacing: 0) {
@@ -63,9 +66,9 @@ struct MainWindowView: View {
                     case .dictation, .settings:
                         DictationHome(models: models, permissions: permissions, insights: insights, history: history,
                                       dictionary: dictionary, snippets: snippets) { select($0) }
-                    case .meet: EsyMeetPreview()
-                    case .insights: InsightsView(insights: insights)
-                    case .history: HistoryView(history: history)
+                    case .meet: EsyMeetPage(meeting: meeting)
+                    case .insights: InsightsView(insights: insights, meetings: meeting.pastTotal)
+                    case .history: HistoryView(history: history) { settings.open(.privacy) }
                     case .dictionary: DictionaryPage(model: dictionary)
                     case .snippets: SnippetsView(model: snippets)
                     case .style: StylePage(history: history)
@@ -76,10 +79,38 @@ struct MainWindowView: View {
                 .padding(.horizontal, 40).padding(.top, 44).padding(.bottom, 30)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .id(selection) // each page starts at the top
         }
         .foregroundStyle(Brand.ink)
         .tint(Brand.accent)
+        .accessibilityHidden(settings.isOpen) // Settings is modal: VoiceOver and the keyboard stay in it
+        .disabled(settings.isOpen)
+        .overlay { settingsPanel }
         .onAppear { selection = Destination(rawValue: remembered).flatMap { $0 == .settings ? nil : $0 } ?? .dictation }
+    }
+
+    /// Settings floats over the window, smaller than it; a click anywhere outside it, or Esc, closes it.
+    @ViewBuilder private var settingsPanel: some View {
+        if settings.isOpen {
+            GeometryReader { geo in
+                ZStack {
+                    Color.black.opacity(0.45).contentShape(Rectangle())
+                        .onTapGesture { settings.close() }
+                        .accessibilityLabel("Close Settings").accessibilityAddTraits(.isButton)
+                        .accessibilityAction { settings.close() }
+                    SettingsView(permissions: permissions, models: models, history: history, calendar: calendar, deleteAllData: deleteAllData)
+                        .frame(width: min(geo.size.width * 0.82, 1040), height: min(geo.size.height * 0.86, 760))
+                        .background(Brand.surface, in: RoundedRectangle(cornerRadius: 20))
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Brand.hairlineStrong))
+                        .shadow(color: .black.opacity(0.35), radius: 40, y: 16)
+                    Button("Close Settings") { settings.close() }.keyboardShortcut(.cancelAction).hidden()
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+            }
+            .ignoresSafeArea()
+            .transition(.opacity)
+        }
     }
 
     /// The Windows sidebar: wordmark, three primary pages, "Your words", Settings at the bottom, engine status.
@@ -98,12 +129,16 @@ struct MainWindowView: View {
                 }
                 ForEach(group.items) { item in navRow(item) }
             }
-            HStack(spacing: 8) {
-                Circle().fill(Brand.success).frame(width: 7, height: 7)
-                Text(engineSummary).font(.esy(12, .medium)).foregroundStyle(Brand.success)
+            Button { settings.open(.models) } label: {
+                HStack(spacing: 8) {
+                    Circle().fill(Brand.success).frame(width: 7, height: 7)
+                    Text(engineSummary).font(.esy(12, .medium)).foregroundStyle(Brand.success)
+                }
+                .padding(.horizontal, 12).frame(height: 32)
+                .background(Brand.surfaceRaised, in: Capsule())
             }
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(Brand.surfaceRaised, in: Capsule())
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens Settings, Models")
             .padding(.top, 10).padding(.leading, 4)
         }
         .padding(.top, 40).padding(.horizontal, 12).padding(.bottom, 14) // room for the window buttons
@@ -125,9 +160,8 @@ struct MainWindowView: View {
                 Text(item.title).font(.esy(14, on ? .semibold : .regular))
                     .foregroundStyle(on ? Brand.ink : Brand.inkSecondary)
                 Spacer(minLength: 0)
-                if item == .meet { // EsyMeet is the next phase, not built yet
-                    Text("Soon").font(.esy(10.5, .semibold)).foregroundStyle(Brand.inkTertiary)
-                        .padding(.horizontal, 7).padding(.vertical, 2).background(Brand.surfaceRaised, in: Capsule())
+                if item == .meet, meeting.state == .recording {
+                    Circle().fill(Brand.recording).frame(width: 8, height: 8).accessibilityLabel("recording")
                 }
             }
             .padding(.horizontal, 12)
@@ -139,8 +173,17 @@ struct MainWindowView: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
+    private func deleteAllData() {
+        history.clearAll()
+        insights.clear()
+        dictionary.change { $0.deleteAll() }
+        snippets.change { $0.deleteAll() }
+        notes.deleteAll()
+        meeting.deleteAllPast()
+    }
+
     private func select(_ item: Destination) {
-        if item == .settings { return openSettings() } // a window, not a page: stay where we were
+        if item == .settings { return settings.open() } // a panel over the page: stay where we were
         selection = item
         remembered = item.rawValue
     }
@@ -154,6 +197,7 @@ struct MainWindowView: View {
 
     /// "Local · Small · Metal", like the Windows sidebar's engine line.
     private var engineSummary: String {
+        _ = modelID // `activeModel` reads the preference itself, which SwiftUI can't see
         let model = models.activeModel.map { $0.name.replacingOccurrences(of: "Whisper ", with: "") } ?? "no model"
         let engine = HardwareDetector.current().isAppleSilicon ? "Metal" : "\(HardwareDetector.physicalCores) threads"
         return "Local · \(model) · \(engine)"
@@ -178,6 +222,7 @@ private struct DictationHome: View {
     @AppStorage(Pref.userName) private var userName = ""
     @AppStorage(Pref.holdKey) private var holdKey = HoldKey.rightOption
     @AppStorage(Pref.toggleShortcut) private var toggle = ToggleShortcut.controlOptionSpace
+    @AppStorage(Pref.historyDays) private var historyDays = 30
 
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
@@ -262,7 +307,7 @@ private struct DictationHome: View {
             Button { open(.dictionary) } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Your words").font(.esy(18, .semibold))
-                    Text("\(dictionary.dictionary.activeCount) in your dictionary · \(snippets.library.activeCount) snippets")
+                    Text("\(dictionary.dictionary.activeCount) in your dictionary · \(counted(snippets.library.activeCount, "snippet"))")
                         .font(.esy(13)).foregroundStyle(Brand.inkSecondary)
                 }
                 .padding(26)
@@ -290,7 +335,8 @@ private struct DictationHome: View {
         return VStack(alignment: .leading, spacing: 14) {
             if groups.isEmpty {
                 Eyebrow("Today")
-                Text("Your dictations appear here. Hold \(holdKey.keyCap ?? "your shortcut") in any app and speak.")
+                Text(historyDays < 0 ? "History is off, so your dictations aren’t listed. They still count in your totals."
+                     : "Your dictations appear here. Hold \(holdKey.keyCap ?? "your shortcut") in any app and speak.")
                     .font(.esy(14)).foregroundStyle(Brand.inkTertiary)
             }
             ForEach(Array(groups.enumerated()), id: \.element.key) { index, group in
@@ -298,7 +344,7 @@ private struct DictationHome: View {
                     Eyebrow(dayTitle(group.key))
                     Spacer()
                     if index == 0 {
-                        Button { open(.history) } label: { Image(systemName: "magnifyingglass").font(.system(size: 15)) }
+                        Button { open(.history) } label: { Image(systemName: "magnifyingglass").font(.system(size: 15)).frame(width: 32, height: 32).contentShape(Rectangle()) }
                             .buttonStyle(.plain).foregroundStyle(Brand.inkSecondary).accessibilityLabel("Search history")
                     }
                 }
@@ -324,27 +370,6 @@ private struct DictationHome: View {
         if Calendar.current.isDateInToday(day) { return "Today" }
         if Calendar.current.isDateInYesterday(day) { return "Yesterday" }
         return day.formatted(.dateTime.month(.wide).day().year())
-    }
-}
-
-/// EsyMeet is the next phase. Shown honestly as planned, so the sidebar matches the Windows design.
-private struct EsyMeetPreview: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) { PageTitle("EsyMeet"); PreviewBadge(text: "Soon") }
-            Text("Live meeting transcription on this Mac. Not built yet: it’s the next phase.")
-                .font(.esy(15, .light)).foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Planned").font(.esy(13, .semibold))
-                ForEach(["When Teams, Zoom or a browser starts using the microphone, a small prompt asks once. It never records by itself.",
-                         "The transcript grows during the meeting: your microphone as “You”, the call’s sound as “Others”. You can rename both.",
-                         "Meetings get their own searchable history, with Copy transcript, Export and Copy for AI.",
-                         "Audio is not kept. Transcripts stay on this Mac."], id: \.self) { line in
-                    Label(line, systemImage: "circle").labelStyle(.titleOnly).font(.esy(13)).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .esyCard()
-        }
     }
 }
 

@@ -2,7 +2,7 @@ import EsyTypeCore
 import SwiftUI
 
 struct OnboardingView: View {
-    enum Step: Int, CaseIterable { case welcome, microphone, aboutYou, appearance, accessibility, shortcut, yourMac, download, tryIt }
+    enum Step: Int, CaseIterable { case welcome, privacy, aboutYou, appearance, yourMac, download, microphone, accessibility, shortcut, tryIt, ready }
 
     let permissions: Permissions
     let models: ModelLibrary
@@ -42,8 +42,22 @@ struct OnboardingView: View {
     @ViewBuilder private var content: some View {
         switch step {
         case .welcome: welcome
+        case .privacy:
+            StepLayout(title: "Your voice stays on this Mac.",
+                       message: "Your voice is turned into text on this Mac by a speech model you download once.",
+                       back: back) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Label("No account, no cloud and no analytics", systemImage: "lock")
+                    Label("Audio is never saved", systemImage: "waveform.slash")
+                    Label("History stays on this Mac, for as long as you choose", systemImage: "clock.arrow.circlepath")
+                    Label("The internet is used only to download speech models, and for apps you choose to connect", systemImage: "arrow.down.circle")
+                }
+                .font(.esy(14)).esyCard()
+            } actions: {
+                Button("Continue", action: next).buttonStyle(PrimaryButtonStyle())
+            }
         case .microphone:
-            StepLayout(title: "First, your microphone.",
+            StepLayout(title: "Your microphone.",
                        message: "EsyType listens only while you’re dictating: while you hold your shortcut, or between pressing it to start and stop. Your voice is turned into text on this Mac and is never uploaded.",
                        back: back) {
                 PermissionRow(title: "Microphone", detail: "Needed to hear you", granted: permissions.microphone == .allowed,
@@ -60,8 +74,8 @@ struct OnboardingView: View {
                        message: "Used to label your lines in meeting transcripts, in place of “You”. It isn’t used to recognise your voice, and it’s stored only on this Mac. You can change it in Settings.",
                        back: back) {
                 VStack(alignment: .leading, spacing: 10) {
-                    TextField("Your name", text: $userName, prompt: Text("Your name")).textFieldStyle(.roundedBorder)
-                    TextField("Shown in meetings as", text: $meetingName, prompt: Text("Shown in meetings as")).textFieldStyle(.roundedBorder)
+                    TextField("Your name", text: $userName, prompt: Text("Your name")).textFieldStyle(.roundedBorder).accessibilityLabel("Your name")
+                    TextField("Shown in meetings as", text: $meetingName, prompt: Text("Shown in meetings as")).textFieldStyle(.roundedBorder).accessibilityLabel("Shown in meetings as")
                 }
                 .font(.esy(14)).esyCard()
             } actions: {
@@ -96,7 +110,7 @@ struct OnboardingView: View {
             }
         case .shortcut:
             StepLayout(title: "Your shortcut.",
-                       message: "Hold Right ⌥ (Option) to talk and let go to insert. Press ⌃⌥Space to talk hands-free, and press it again to stop. Esc cancels.",
+                       message: "Hold Right ⌥ (Option) to talk and let go to insert. Tap it twice to talk hands-free and once to stop, or press ⌃⌥Space to start and stop. Esc cancels.",
                        back: back) {
                 VStack(alignment: .leading, spacing: 12) {
                     LabeledContent("Push to talk") { KeyCap("Right ⌥") }
@@ -120,7 +134,15 @@ struct OnboardingView: View {
             StepLayout(title: "Try it.", message: "Click in the box, hold Right ⌥ and say something.", back: back) {
                 TryItBox()
             } actions: {
-                Button("Finish", action: onFinish).buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
+                Button("Continue", action: next).buttonStyle(PrimaryButtonStyle())
+            }
+        case .ready:
+            StepLayout(title: "You’re ready.",
+                       message: "EsyType waits in the menu bar. Click in any app, hold Right ⌥ and speak. Esc cancels.",
+                       back: back) {
+                BrandMark(bars: 22, barWidth: 4, spacing: 4, height: 72)
+            } actions: {
+                Button("Start using EsyType", action: onFinish).buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
             }
         }
     }

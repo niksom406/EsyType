@@ -31,6 +31,8 @@ final class DictationController {
     private var monitor: RecordingMonitor?
     private var monitorLoop: Task<Void, Never>?
     private var startedAt: TimeInterval = 0
+    /// A password field had focus when recording started; checked again before saving (`TextInserter.isPasswordField`).
+    private var startedAtPassword = false
     /// True once real audio arrived, so the stop sound only follows a start sound.
     private var captureLive = false
     /// Whether the last recording ever reached speech level. Near-silence makes Whisper invent text
@@ -38,6 +40,8 @@ final class DictationController {
     private var heardSpeech = true
     /// In memory only, for Paste Last Transcript; cleared when EsyType quits.
     private(set) var lastTranscript: String?
+    /// What the speech engine heard for the last typed dictation, for "Use original" (memory only).
+    private var original: (text: String, app: pid_t, saved: Task<Int64?, Never>?)?
     /// Stages and timings only. Never the transcript or audio (CLAUDE.md).
     private static let log = Logger(subsystem: "co.uk.esyai.esytype", category: "dictation")
 
@@ -53,6 +57,8 @@ final class DictationController {
         hotkeys.onPasteLast = { [weak self] in self?.pasteLast() }
         hotkeys.onUndo = { [weak self] in self?.undoLast() }
         overlay.onUndo = { [weak self] in self?.undoLast() }
+        overlay.onCopy = { [weak self] in if let text = self?.lastTranscript { Clipboard.write(text) } }
+        overlay.onOriginal = { [weak self] in self?.useOriginal() }
         hotkeys.onConflict = { [weak overlay] message in
             Self.log.error("Shortcut not registered: \(message, privacy: .public)")
             overlay?.finish(.error(message))
@@ -95,11 +101,29 @@ final class DictationController {
         }
     }
 
-    /// Quitting mid-session: release the microphone and drop the session, then free the model.
-    func shutDown() {
+    /// Replaces the last dictation, if it's untouched, with what the speech engine heard: no Clean, Style, dictionary
+    /// or snippets. History is corrected too, so it shows what was typed.
+    private func useOriginal() {
+        guard machine.state == .idle, let original else { return }
+        guard case .undone = TextInserter.undoLast() else { return overlay.finish(.error("Can’t swap it: the dictated text was edited or moved")) }
+        self.original = nil
+        lastTranscript = original.text
+        Task {
+            let outcome = await TextInserter.insert(original.text, into: original.app)
+            Self.log.notice("Use original: \(outcome == .inserted ? "inserted" : "copied", privacy: .public)")
+            overlay.finish(outcome == .inserted ? .typed(into: NSRunningApplication(processIdentifier: original.app)?.localizedName ?? "your app") : .copied)
+            if let id = await original.saved?.value { history.update(id, text: original.text) }
+        }
+    }
+
+    /// Quitting: release the microphone (an unfinished recording is dropped), let a running transcription finish so
+    /// what was said is saved and typed, then free the model. Exiting while whisper runs or loads aborts (SIGABRT).
+    func shutDown() async {
+        hotkeys.onEvent = { _ in } // no new dictation while waiting
         pendingStart?.cancel()
-        transcription?.cancel()
         if case .recording = machine.state { _ = recorder.stop() }
+        await transcription?.value
+        _ = try? await loading?.task.value
         unloadModel()
     }
 
@@ -139,6 +163,7 @@ final class DictationController {
 
     private func start(handsFree: Bool) {
         idleUnload?.cancel()
+        original = nil
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized: break
         case .notDetermined: // e.g. after an update changed the signature: ask right here
@@ -164,6 +189,7 @@ final class DictationController {
         overlay.begin(handsFree: handsFree)
         watch(silenceWarning: defaults.bool(forKey: Pref.noSpeechWarning) ? defaults.double(forKey: Pref.silenceSeconds) : nil)
         _ = engine(for: model) // load while the user speaks
+        startedAtPassword = TextInserter.isPasswordField(target)
     }
 
     /// Re-checks the warnings 4×/s while recording. Only stages are logged, never audio or text.
@@ -244,14 +270,15 @@ final class DictationController {
             do {
                 let result = try await engine.value.transcribe(samples, language: language, translate: translate, prompt: prompt)
                 Self.log.notice("Transcribed \(samples.count / 16_000) s of audio in \(ContinuousClock.now - started, privacy: .public)")
+                let heard = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 let cleaned = TextCleanup.clean(result.text, options: cleanup, language: translate ? "en" : result.language)
                 // Style for this app (English only), then the dictionary, so your words are never restyled.
                 let styled = StyleEngine.apply(cleaned, rules: style, language: translate ? "en" : result.language)
                 // Exact replacements after cleanup; the count only is logged, never the words.
-                let (text, replaced) = words.apply(to: styled, language: translate ? "en" : result.language)
+                let (text, replaced, wordsUsed) = words.apply(to: styled, language: translate ? "en" : result.language)
                 if replaced > 0 { Self.log.notice("Dictionary replacements: \(replaced)") }
                 // Snippets last, so dictionary rules never change a snippet's saved text. Counts only in the log.
-                let (expanded, expansions) = expander.expand(text, language: translate ? "en" : result.language)
+                let (expanded, expansions, snippetsUsed) = expander.expand(text, language: translate ? "en" : result.language)
                 if expansions > 0 { Self.log.notice("Snippets expanded: \(expansions)") }
                 guard !Task.isCancelled else { return }
                 if text.isEmpty {
@@ -262,24 +289,45 @@ final class DictationController {
                 lastTranscript = expanded // Paste Last types what was typed
                 // Saved before pasting, so nothing is lost if the paste lands nowhere. History keeps the transcript
                 // before snippet expansion, so saved addresses and signatures aren't copied into it every time.
-                let saved = history.save(text, language: result.language, durationMs: samples.count / 16,
-                                         modelID: model.id, appBundleID: app)
+                // Never for a password field: the text is only copied (and kept in memory for Paste Last).
+                let atPassword = startedAtPassword || TextInserter.isPasswordField(target)
+                if atPassword { Self.log.notice("Not saved to History: a password field has focus") }
+                let saved = atPassword ? nil : history.save(text, language: result.language, durationMs: samples.count / 16,
+                                                            modelID: model.id, appBundleID: app)
+                if !wordsUsed.isEmpty { dictionary.change { $0.count(wordsUsed) } }
+                if !snippetsUsed.isEmpty { snippets.change { $0.count(snippetsUsed) } }
                 endSession() // Esc can't interrupt the paste and clipboard restore below
                 let appName = target.flatMap { NSRunningApplication(processIdentifier: $0)?.localizedName } ?? "your app"
                 insights.record(.init(app: appName, spokenSeconds: Double(samples.count) / AudioRecorder.sampleRate,
                                       typingSeconds: (ContinuousClock.now - started) / .seconds(1),
-                                      cleaned: cleaned != result.text.trimmingCharacters(in: .whitespacesAndNewlines),
-                                      text: expanded), bundleID: app)
+                                      cleaned: cleaned != heard,
+                                      text: expanded), bundleID: defaults.bool(forKey: Pref.saveSourceApp) ? app : nil)
                 let outcome = await TextInserter.insert(expanded, into: target)
                 Self.log.notice("Dictation \(outcome == .inserted ? "inserted" : "copied to the clipboard", privacy: .public)")
-                if outcome == .inserted { history.markInserted(saved) }
-                overlay.finish(outcome == .inserted ? .typed(into: appName) : .copied)
+                if outcome == .inserted, let target, heard != expanded { original = (heard, target, saved) }
+                overlay.finish(outcome == .inserted ? .typed(into: appName) : .copied, hasOriginal: original != nil)
+                // Awaited, so quitting right after a dictation can't lose its History entry.
+                if outcome == .inserted { await history.markInserted(saved) } else { _ = await saved?.value }
             } catch where !Task.isCancelled {
                 Self.log.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
                 if error is WhisperError { loading = nil } // retry the load next time
                 finish(.error(error.localizedDescription))
             } catch {} // Esc: the result is dropped
         }
+    }
+
+    /// EsyMeet: one meeting piece with the dictation model, Text Cleanup and the dictionary (no Style, snippets,
+    /// History or Insights). Dictation comes first: waits while one records or transcribes (ADR-32).
+    func transcribeMeetingPiece(_ samples: [Float]) async throws -> String {
+        while machine.state != .idle { try await Task.sleep(for: .milliseconds(200)) }
+        guard let model = models.activeModel else { throw MeetingError.noModel }
+        idleUnload?.cancel()
+        defer { scheduleUnload() }
+        let language = UserDefaults.standard.string(forKey: Pref.language).flatMap { $0.isEmpty ? nil : $0 }
+        let words = dictionary.engine, cleanup = Pref.cleanupOptions
+        let result = try await engine(for: model).value.transcribe(samples, language: language, prompt: words.prompt(language: language))
+        let text = words.apply(to: TextCleanup.clean(result.text, options: cleanup, language: result.language), language: result.language).0
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func finish(_ phase: OverlayModel.Phase) {

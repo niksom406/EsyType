@@ -14,10 +14,10 @@ private func run(_ events: [DictationMachine.Event]) -> (DictationMachine, [Dict
 }
 
 @Test func aShortTapIsDiscarded() {
-    let (machine, effects) = run([.holdKeyDown(at: 10), .holdKeyUp(at: 10.29)])
+    let (machine, effects) = run([.holdKeyDown(at: 10), .holdKeyUp(at: 10.39)])
     #expect(effects == [.startRecording(.hold), .discardRecording])
     #expect(machine.state == .idle)
-    #expect(run([.holdKeyDown(at: 10), .holdKeyUp(at: 10.3)]).1.last == .stopAndTranscribe)
+    #expect(run([.holdKeyDown(at: 10), .holdKeyUp(at: 10.41)]).1.last == .stopAndTranscribe)
 }
 
 @Test func usingTheKeyAsAModifierDiscards() {
@@ -55,15 +55,16 @@ private func run(_ events: [DictationMachine.Event]) -> (DictationMachine, [Dict
 
 // Stage 5 (Simulated events). Real key presses are in Documentation/STAGE_5_TEST_REPORT.md.
 
-@Test func doubleTapLatchesHandsFreeAndDoubleTapStops() {
+@Test func doubleTapLatchesHandsFreeAndOneTapStops() {
     let (machine, effects) = run([
         .holdKeyDown(at: 10), .holdKeyUp(at: 10.1),        // tap 1: discarded, mic never opened (150 ms delay)
         .holdKeyDown(at: 10.3), .holdKeyUp(at: 10.4),      // tap 2 within 0.4 s: hands-free; its release is ignored
-        .holdKeyDown(at: 15), .holdKeyUp(at: 15.1),        // tap while recording: nothing yet
-        .holdKeyDown(at: 15.3),                            // second tap: stop and transcribe
+        .holdKeyDown(at: 14), .holdKeyUp(at: 15),          // a long press: nothing
+        .holdKeyDown(at: 16), .otherKeyWhileHeld, .holdKeyUp(at: 16.1), // ⌥E while talking: nothing
+        .holdKeyDown(at: 17), .holdKeyUp(at: 17.1),        // one tap: stop and transcribe
     ])
     #expect(effects == [.startRecording(.hold), .discardRecording, .startRecording(.handsFree), .none,
-                        .none, .none, .stopAndTranscribe])
+                        .none, .none, .none, .none, .none, .none, .stopAndTranscribe])
     #expect(machine.state == .transcribing)
 }
 
@@ -73,6 +74,9 @@ private func run(_ events: [DictationMachine.Event]) -> (DictationMachine, [Dict
     machine.doubleTap = false
     let effects = [DictationMachine.Event.holdKeyDown(at: 10), .holdKeyUp(at: 10.1), .holdKeyDown(at: 10.2)].map { machine.handle($0) }
     #expect(effects.last == .startRecording(.hold))
+    _ = machine.handle(.cancel)
+    let handsFree = [DictationMachine.Event.togglePressed(at: 20), .holdKeyDown(at: 21), .holdKeyUp(at: 21.1)].map { machine.handle($0) }
+    #expect(handsFree.last == DictationMachine.Effect.none) // double-tap off: a tap doesn't stop it either
 }
 
 @Test func repeatedAndMixedShortcutsNeverStartASecondSession() {

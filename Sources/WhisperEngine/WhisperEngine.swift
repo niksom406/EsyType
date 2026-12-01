@@ -42,6 +42,9 @@ public actor WhisperCppEngine {
 
     deinit { whisper_free(context) }
 
+    /// Encoder positions for a clip: 50 per second (320 samples each) plus a 256 margin, capped at the full 1500.
+    public static func shortWindow(samples: Int) -> Int32 { Int32(min(1500, (samples + 319) / 320 + 256)) }
+
     /// Every language whisper.cpp knows, as (ISO code, English name), in whisper's order.
     public static let languages: [(code: String, name: String)] = (0...whisper_lang_max_id()).map {
         (String(cString: whisper_lang_str($0)), String(cString: whisper_lang_str_full($0)).capitalized)
@@ -50,8 +53,10 @@ public actor WhisperCppEngine {
     /// `samples` are 16 kHz mono Float32. `language` is an ISO code, or nil to detect it.
     /// `translate` outputs English whatever was spoken.
     /// `prompt` biases spelling toward words Whisper doesn't know, e.g. "EsyType" (otherwise "EZ type").
+    /// `shortWindow` encodes only the clip plus a margin instead of a padded 30 s. Kept for the ADR-29 study only: on the M4
+    /// it garbles Turbo and costs Base/Small accuracy, so the app never sets it.
     public func transcribe(_ samples: [Float], language: String? = nil, translate: Bool = false,
-                           prompt: String = "") throws -> Transcript {
+                           prompt: String = "", shortWindow: Bool = false) throws -> Transcript {
         var params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY)
         // Never print: these would write the transcript to stderr.
         params.print_progress = false
@@ -61,6 +66,7 @@ public actor WhisperCppEngine {
         params.no_context = true // each dictation stands alone
         params.translate = translate
         if let threads { params.n_threads = threads }
+        if shortWindow { params.audio_ctx = Self.shortWindow(samples: samples.count) }
         let code = (language ?? "auto").withCString { language in
             prompt.withCString { prompt in
                 params.language = language

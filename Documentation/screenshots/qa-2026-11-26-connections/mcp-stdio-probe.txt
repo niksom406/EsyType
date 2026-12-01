@@ -1,0 +1,30 @@
+PASS server/discover -> -32601 (old-protocol fallback)
+PASS initialize echoes 2025-11-25, tools capability only  [{"name": "esytype", "title": "EsyType", "version": "0.1.0"}]
+PASS notification gets no reply  [7 replies]
+PASS exactly 2 tools, both readOnly/non-destructive/closed-world
+PASS no file: list fails closed  [EsyType isn’t sharing calendar events. In EsyType, open Sett]
+PASS no file: get_event fails closed
+PASS resources/list and prompts/list not offered (-32601)
+PASS no stderr output, clean exit  [rc=0 0.58s]
+PASS default: 10 events, keys only id/title/start/end/allDay  [10 events keys=['allDay', 'end', 'id', 'start', 'title']]
+PASS default: detailsShared false
+PASS limit 20 caps at 20
+PASS get_event e2e-2 has no location/notes/attendees/link
+PASS ended event not returned
+PASS text block equals structured JSON
+PASS details on: location/notes/attendees/link appear  [allDay,attendees,end,id,location,meetingLink,notes,start,title]
+PASS details off again: fields gone on next call
+   limits 0/-5/999/'abc'/2.5 -> 1 1 20 10 10
+PASS limit 0 and -5 clamp to 1; 999 clamps to 20
+PASS missing / non-string / huge id -> isError, no echo of input
+PASS delete_event / create_event -> -32602 unknown tool
+PASS extra 'url' argument ignored, no fetch
+PASS parse error, batch, missing jsonrpc -> 3 null-id errors  [[-32700, -32600, -32600]]
+PASS object id -> ignored (no reply)  [16 replies]
+PASS no paths, tokens or other EsyType data in any output  [[]]
+PASS largest reply bounded  [6310 bytes]
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-nikitasomani--claude-spares-spare-vlyg2d/139ecb32-d247-4d20-b0c6-70bc0280ff13/scratchpad/mcp_probe.py", line 91, in <module>
+    print(f"\n{sum(ok for _, ok in results)}/{len(results)} passed")
+               ~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: unsupported operand type(s) for +: 'int' and 'str'

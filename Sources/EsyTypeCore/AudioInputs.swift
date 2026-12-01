@@ -15,7 +15,8 @@ public struct AudioInput: Equatable, Hashable, Identifiable, Sendable {
 }
 
 public enum AudioInputs {
-    /// Every connected device that can record, in Core Audio's order.
+    /// Every connected device that can record, in Core Audio's order. Not the private devices macOS makes for this
+    /// app while it records ("CADefaultDeviceAggregate-…"): they are gone after a restart.
     public static func all() -> [AudioInput] {
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices,
                                                  mScope: kAudioObjectPropertyScopeGlobal,
@@ -27,7 +28,7 @@ public enum AudioInputs {
         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &ids) == noErr
         else { return [] }
         return ids.compactMap { id in
-            guard inputChannels(id) > 0, let uid = string(id, kAudioDevicePropertyDeviceUID) else { return nil }
+            guard inputChannels(id) > 0, !isPrivateAggregate(id), let uid = string(id, kAudioDevicePropertyDeviceUID) else { return nil }
             return AudioInput(id: id, uid: uid, name: string(id, kAudioObjectPropertyName) ?? "Microphone")
         }
     }
@@ -61,6 +62,18 @@ public enum AudioInputs {
         guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, raw) == noErr else { return 0 }
         let buffers = UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
         return buffers.reduce(0) { $0 + Int($1.mNumberChannels) }
+    }
+
+    private static func isPrivateAggregate(_ id: AudioDeviceID) -> Bool {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioAggregateDevicePropertyComposition,
+                                                 mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var value: Unmanaged<CFDictionary>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFDictionary>?>.size)
+        // Fails for anything that isn't an aggregate.
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr,
+              let composition = value?.takeRetainedValue() as? [String: Any] else { return false }
+        return (composition[kAudioAggregateDeviceIsPrivateKey] as? NSNumber)?.boolValue ?? false
     }
 
     private static func string(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> String? {

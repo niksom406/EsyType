@@ -15,6 +15,8 @@ public struct DictionaryEntry: Codable, Equatable, Hashable, Identifiable, Senda
     public var category: String
     public var enabled: Bool
     public var note: String
+    /// How many times it has been typed, shown on the Dictionary page (a count only).
+    public var uses = 0
 
     public init(id: UUID = UUID(), kind: Kind = .correction, spoken: String, replacement: String, language: String = "",
                 category: String = "", enabled: Bool = true, note: String = "") {
@@ -39,7 +41,7 @@ public struct DictionaryEntry: Codable, Equatable, Hashable, Identifiable, Senda
         return split == key ? nil : split
     }
 
-    enum CodingKeys: String, CodingKey { case id, kind, spoken, replacement, language, category, enabled, note }
+    enum CodingKeys: String, CodingKey { case id, kind, spoken, replacement, language, category, enabled, note, uses }
 
     // Entries saved before words existed have no kind: they are corrections.
     public init(from decoder: Decoder) throws {
@@ -52,6 +54,7 @@ public struct DictionaryEntry: Codable, Equatable, Hashable, Identifiable, Senda
         category = try c.decodeIfPresent(String.self, forKey: .category) ?? ""
         enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+        uses = try c.decodeIfPresent(Int.self, forKey: .uses) ?? 0
     }
 
     var scope: String { "\(key)\u{1F}\(language)" }
@@ -107,6 +110,12 @@ public struct PersonalDictionary: Equatable, Sendable {
     public mutating func setEnabled(id: UUID, _ enabled: Bool) {
         if let index = entries.firstIndex(where: { $0.id == id }) { entries[index].enabled = enabled }
     }
+
+    public mutating func count(_ used: [UUID]) {
+        for id in used { if let index = entries.firstIndex(where: { $0.id == id }) { entries[index].uses += 1 } }
+    }
+
+    public mutating func deleteAll() { entries = [] }
 
     /// Entries matching `query` in any text field, optionally one category and one language ("" = any-language entries).
     public func search(_ query: String, category: String? = nil, language: String? = nil) -> [DictionaryEntry] {

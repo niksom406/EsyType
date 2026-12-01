@@ -26,8 +26,7 @@ struct DictionaryPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            PageTitle("Dictionary")
-            PageHero("dictionary", headline: Text("EsyType spells the way ") + Text("you").italic() + Text(" do."),
+            PageHero("dictionary", title: "Dictionary", headline: Text("EsyType spells the way ") + Text("you").italic() + Text(" do."),
                      message: "Add names, company jargon and uncommon words once, and they’re spelled right every time you dictate.",
                      glow: Color(hex: 0x8350E8)) {
                 HeroButton("Add new word") { kind = .word; termFocused = true }
@@ -73,7 +72,7 @@ struct DictionaryPage: View {
                 VStack(alignment: .leading, spacing: 8) {
                     FieldLabel("Word or name, spelled as you want it")
                     HStack(spacing: 12) {
-                        RoundedField(prompt: "EsyType", text: $term).focused($termFocused).onSubmit(add)
+                        RoundedField(label: "Word or name, spelled as you want it", prompt: "EsyType", text: $term).focused($termFocused).onSubmit(add)
                         AccentButton(title: "Add", enabled: !term.trimmingCharacters(in: .whitespaces).isEmpty, action: add)
                     }
                 }
@@ -81,12 +80,12 @@ struct DictionaryPage: View {
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: 8) {
                         FieldLabel("When I say")
-                        RoundedField(prompt: "esy type", text: $term).focused($termFocused)
+                        RoundedField(label: "When I say", prompt: "esy type", text: $term).focused($termFocused)
                     }
                     Image(systemName: "arrow.right").foregroundStyle(Brand.inkTertiary).padding(.bottom, 14)
                     VStack(alignment: .leading, spacing: 8) {
                         FieldLabel("Write")
-                        RoundedField(prompt: "EsyType", text: $replacement).onSubmit(add)
+                        RoundedField(label: "Write", prompt: "EsyType", text: $replacement).onSubmit(add)
                     }
                     AccentButton(title: "Add", enabled: !term.trimmingCharacters(in: .whitespaces).isEmpty
                                  && !replacement.trimmingCharacters(in: .whitespaces).isEmpty, action: add)
@@ -147,10 +146,8 @@ struct DictionaryPage: View {
 
     private func importFile() {
         do {
-            guard let data = try CSVPanels.open(message: "Choose a dictionary CSV or JSON file.", types: [.commaSeparatedText, .json, .plainText])
-            else { return }
-            let isJSON = data.first(where: { !" \n\r\t\u{FEFF}".utf8.contains($0) }) == UInt8(ascii: "[")
-            importing = dictionary.plan(try isJSON ? DictionaryCSV.parseJSON(data) : DictionaryCSV.parse(data))
+            guard let file = try CSVPanels.open(message: "Choose a dictionary CSV or JSON file.") else { return }
+            importing = dictionary.plan(try file.isJSON ? DictionaryCSV.parseJSON(file.data) : DictionaryCSV.parse(file.data))
         } catch {
             status = ("Couldn’t import: \(error.localizedDescription)", nil)
         }
@@ -179,7 +176,7 @@ struct DictionaryPage: View {
                 }
                 .padding(.top, 10)
             } label: {
-                Text("Show the list (\(BuiltInNames.names.count) names)").font(.esy(13, .medium))
+                Text("Show the list (\(BuiltInNames.names.count) names)").font(.esy(13, .medium)).frame(minHeight: 32)
             }
         }
     }
@@ -232,7 +229,7 @@ private struct DictionaryRow: View {
 
     private var details: String {
         let language = entry.language.isEmpty ? "Any language" : Locale.current.localizedString(forLanguageCode: entry.language) ?? entry.language
-        return ([entry.kind == .word ? "Word" : "Correction", language, entry.category, entry.note].filter { !$0.isEmpty })
+        return ([entry.kind == .word ? "Word" : "Correction", language, entry.category, entry.note, entry.uses > 0 ? "used \(counted(entry.uses, "time"))" : ""].filter { !$0.isEmpty })
             .joined(separator: " · ")
     }
 }
@@ -248,7 +245,7 @@ struct IconAction: View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 12.5))
                 .foregroundStyle(danger ? Brand.recording : Brand.inkSecondary)
-                .frame(width: 30, height: 30).background(Brand.surfaceRaised, in: Circle())
+                .frame(width: 32, height: 32).background(Brand.surfaceRaised, in: Circle())
         }
         .buttonStyle(.plain).help(label).accessibilityLabel(label)
     }

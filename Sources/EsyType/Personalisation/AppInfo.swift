@@ -4,10 +4,14 @@ import AppKit
 @MainActor
 enum AppInfo {
     private static var icons: [String: NSImage] = [:]
+    private static var names: [String: String?] = [:] // a lookup reads the disk; lists ask on every redraw
 
     static func name(_ bundleID: String) -> String? {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+        if let cached = names[bundleID] { return cached }
+        let name = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
             .map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") }
+        names[bundleID] = name
+        return name
     }
 
     /// Installed name, else a known name for the apps EsyType suggests, else the identifier.

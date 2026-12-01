@@ -10,6 +10,7 @@ struct StylePage: View {
     @State private var newApp = ""
     @State private var newStyle = WritingStyle.professional
     @State private var query = ""
+    @AppStorage(Pref.verbatim) private var verbatim = false
     @AppStorage(Pref.removeFillers) private var fillers = true
     @AppStorage(Pref.cleanRepeatedWords) private var repeatedWords = true
     @AppStorage(Pref.cleanRepeatedPhrases) private var repeatedPhrases = true
@@ -20,18 +21,27 @@ struct StylePage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            PageTitle("Style")
-            PageHero("style", headline: Text("Write like ") + Text("you").italic() + Text(", in every app."),
+            PageHero("style", title: "Style", headline: Text("Write like ") + Text("you").italic() + Text(", in every app."),
                      message: "EsyType finishes your words in the style you set for each app: written-out forms for email, chat-style for messages. It never changes your tone or rewrites sentences.") {
                 ForEach([WritingStyle.professional, .casual, .concise], id: \.self) { style in
                     HeroChip(style.title) { model.settings.otherApps = style }
                 }
             }
+            cleanOrVerbatim
             stylesCard
             appsCard
             customCard
             cleanCard
             tryCard
+        }
+    }
+
+    private var cleanOrVerbatim: some View {
+        SectionCard("Clean or Verbatim") {
+            Segmented(selection: $verbatim, options: [(false, "Clean"), (true, "Verbatim")])
+            Text(verbatim ? "Your words are typed as the speech engine heard them, fillers and repeats included. Your Style, dictionary and snippets still apply."
+                 : "Fillers, repeats and spacing are tidied by the Clean rules below before any style.")
+                .font(.esy(13)).foregroundStyle(Brand.inkTertiary).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -167,18 +177,25 @@ struct StylePage: View {
 
     private var cleanCard: some View {
         SectionCard("Clean, before any style") {
-            Text("Clean runs first in every app: it removes noise and fixes layout. Links, emails, code and numbers are never changed.")
+            Text("Clean runs first in every app: it removes noise and fixes layout. Links, emails, code, names and numbers are never changed.")
                 .font(.esy(13)).foregroundStyle(Brand.inkTertiary).fixedSize(horizontal: false, vertical: true)
             rule("Remove filler words", "“um, uh, erm”, and “hmm” on its own → removed. English only.", $fillers)
-            rule("Remove repeated words", "“the the cat” → “the cat”. Keeps “very very”, “bye bye.”, numbers. English only.", $repeatedWords)
-            rule("Remove repeated phrases", "“I think, I think we should go” → “I think we should go”. Keeps echoes. English only.", $repeatedPhrases)
+            rule("Remove repeated words", "“the the cat” → “the cat”. Only small words such as “the”, “I” and “to”, so names, letters and numbers stay. English only.", $repeatedWords)
+            rule("Remove repeated phrases", "“I think, I think we should go” → “I think we should go”. Only everyday words at the start of a sentence. English only.", $repeatedPhrases)
             rule("Fix punctuation and spacing", "“Hello , world .How” → “Hello, world. How”. Keeps “...”, “?!” and paragraphs.", $punctuation)
             rule("Capitalise sentences", "“hello. how are you” → “Hello. How are you”. Leaves iPhone and NASA alone.", $capitalisation)
         }
+        .disabled(verbatim)
     }
 
     private func rule(_ title: String, _ example: String, _ isOn: Binding<Bool>) -> some View {
         SwitchRow(title, detail: example, isOn: isOn)
+    }
+
+    /// The current switches, so Try it shows what dictating would type.
+    private var options: CleanupOptions {
+        CleanupOptions(fillers: fillers && !verbatim, repeatedWords: repeatedWords && !verbatim, repeatedPhrases: repeatedPhrases && !verbatim,
+                       punctuation: punctuation && !verbatim, capitalisation: capitalisation && !verbatim)
     }
 
     private var tryCard: some View {
@@ -191,7 +208,7 @@ struct StylePage: View {
                 ForEach(WritingStyle.allCases) { style in
                     VStack(alignment: .leading, spacing: 6) {
                         FieldLabel(style.title)
-                        Text(example(style, sample)).font(.esy(14)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        Text(example(style, TextCleanup.clean(sample, options: options, language: "en"))).font(.esy(14)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)

@@ -22,6 +22,13 @@ final class InsightsModel {
         log = store.load()
     }
 
+    /// Settings ▸ Delete All Data. Clearing History keeps these totals.
+    func clear() {
+        last = nil
+        log = InsightsLog()
+        try? store.save(log)
+    }
+
     func record(_ dictation: LastDictation, bundleID: String?) {
         last = dictation
         log.record(words: InsightsLog.wordCount(dictation.text), spokenMs: Int(dictation.spokenSeconds * 1000),

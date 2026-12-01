@@ -132,3 +132,73 @@ func unloadCycles() async throws {
     print("CYCLES model=\(model.id) afterEachUnloadMB=\(after)")
     #expect(after.last! - after[1] < 30) // no growth after the first cycle's one-time setup
 }
+
+@Test func shortWindowCoversTheClip() {
+    #expect(WhisperCppEngine.shortWindow(samples: 0) == 256)
+    #expect(WhisperCppEngine.shortWindow(samples: 16_000) == 50 + 256) // 1 s = 50 encoder positions
+    #expect(WhisperCppEngine.shortWindow(samples: 30 * 16_000) == 1500) // never past whisper's 30 s
+}
+
+/// Meeting window study (ADR-29): `ESYTYPE_BENCH_MODEL=small-q8 ESYTYPE_MEET_CLIPS=<dir with refs.tsv> Scripts/test.sh --filter meetingWindow`.
+/// refs.tsv: `file<TAB>reference text`. Prints time, word errors and product names found, normal vs short window.
+@Test(.enabled(if: ProcessInfo.processInfo.environment["ESYTYPE_MEET_CLIPS"] != nil), .timeLimit(.minutes(20)))
+func meetingWindow() async throws {
+    let env = ProcessInfo.processInfo.environment
+    let model = try #require(ModelCatalog.all.first { $0.id == env["ESYTYPE_BENCH_MODEL"] })
+    let dir = URL(fileURLWithPath: env["ESYTYPE_MEET_CLIPS"]!)
+    let names = ["priya", "mysql", "postgresql", "kubernetes", "slack", "jira", "figma", "stripe", "germany", "japan"]
+    let refs = try String(contentsOf: dir.appending(path: "refs.tsv"), encoding: .utf8)
+        .split(separator: "\n").map { $0.split(separator: "\t", maxSplits: 1).map(String.init) }
+    let engine = try WhisperCppEngine(model: try #require(installedFile(model)))
+    _ = try await engine.transcribe(samples(jfk), language: "en") // warm up Metal
+    let clock = ContinuousClock()
+    let seconds = { (d: Duration) in Double(d.components.seconds) + Double(d.components.attoseconds) / 1e18 }
+    var time = [0.0, 0.0], errors = [0, 0], refWords = 0, namesWanted = 0, namesFound = [0, 0], audioSeconds = 0.0
+    for ref in refs {
+        let audio = try samples(dir.appending(path: ref[0]))
+        audioSeconds += Double(audio.count) / 16_000
+        let wanted = words(ref[1]).split(separator: " ").map(String.init)
+        refWords += wanted.count
+        let expectedNames = names.filter { wanted.contains($0) }
+        namesWanted += expectedNames.count
+        for (i, short) in [false, true].enumerated() {
+            var text = ""
+            var best = Duration.seconds(1000)
+            for _ in 0..<2 {
+                let d = try await clock.measure { text = try await engine.transcribe(audio, language: "en", shortWindow: short).text }
+                best = min(best, d)
+            }
+            time[i] += seconds(best)
+            let got = words(text).split(separator: " ").map(String.init)
+            let e = editDistance(wanted, got)
+            errors[i] += e
+            namesFound[i] += expectedNames.filter { got.contains($0) }.count
+            if e > 0 { print("DIFF model=\(model.id) short=\(short) file=\(ref[0]) errors=\(e) text=\(text)") }
+        }
+    }
+    for (i, label) in ["normal", "short"].enumerated() {
+        print(String(format: "MEET model=%@ window=%@ clips=%d audio=%.0fs time=%.2fs perClip=%.3fs wer=%.2f%% names=%d/%d",
+                     model.id, label, refs.count, audioSeconds, time[i], time[i] / Double(refs.count),
+                     100 * Double(errors[i]) / Double(refWords), namesFound[i], namesWanted))
+    }
+}
+
+private func editDistance(_ a: [String], _ b: [String]) -> Int {
+    var row = Array(0...b.count)
+    for i in 1...max(a.count, 1) where !a.isEmpty {
+        var previous = row[0]
+        row[0] = i
+        for j in 1...max(b.count, 1) where !b.isEmpty {
+            let saved = row[j]
+            row[j] = min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] == b[j - 1] ? 0 : 1))
+            previous = saved
+        }
+    }
+    return a.isEmpty ? b.count : row[b.count]
+}
+
+@Test func countsWordErrors() {
+    #expect(editDistance(["a", "b", "c"], ["a", "c"]) == 1)
+    #expect(editDistance(["a"], []) == 1 && editDistance([], ["a", "b"]) == 2)
+    #expect(editDistance(["a", "b"], ["a", "x", "b", "y"]) == 2)
+}

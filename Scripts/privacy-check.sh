@@ -1,5 +1,6 @@
 #!/bin/zsh
-# Privacy checks for the PRD: no network use outside model downloads, no transcripts or whisper output in logs,
+# Privacy checks for the PRD: no network use outside model downloads and the opt-in Google Calendar connection
+# (ADR-30), no transcripts or whisper output in logs,
 # no audio on disk, private history file. Run with EsyType open; ideally right after a few dictations.
 # Usage: Scripts/privacy-check.sh
 set -uo pipefail
@@ -14,8 +15,12 @@ if [[ -n "$PID" ]]; then
 else
   echo "SKIP  EsyType isn't running, so its sockets weren't checked"
 fi
-check "Only ModelStore uses the network in the source" \
-  '[[ "$(grep -rlE "URLSession|NWConnection|CFSocket|URLRequest" Sources)" == "Sources/EsyTypeCore/ModelStore.swift" ]]'
+check "Only ModelStore and the Google Calendar connection use the network in the source" \
+  '[[ "$(grep -rlE "URLSession|NWConnection|NWListener|CFSocket|URLRequest" Sources | sort | tr "\n" " ")" == "Sources/EsyType/Connections/CalendarConnection.swift Sources/EsyTypeCore/GoogleCalendar.swift Sources/EsyTypeCore/ModelStore.swift " ]]'
+check "AI apps can see calendar events only while sharing is on" \
+  '[[ ! -f "$SUPPORT/mcp-calendar.json" || "$(defaults read co.uk.esyai.esytype mcpShareCalendar 2>/dev/null)" == 1 ]]'
+check "The shared calendar file, if any, is readable only by you (0600)" \
+  '[[ -z "$(find "$SUPPORT" -maxdepth 1 \( -name "mcp-calendar.json" -o -name "google-oauth-client.json" \) ! -perm 600)" ]]'
 check "No print() in app or engine code" '! grep -rn "print(" Sources --include="*.swift" | grep -v "Snapshots.swift" | grep -q .'
 check "whisper.cpp and ggml wrote nothing to the system log in the last hour" \
   '[[ $(/usr/bin/log show --last 1h --predicate "process == \"EsyType\"" 2>/dev/null | grep -ciE "whisper_|ggml_") -eq 0 ]]'

@@ -7,6 +7,8 @@ import Observation
 final class HistoryModel {
     private(set) var entries: [HistoryEntry] = []
     private(set) var error: String?
+    /// All saved dictations, whatever the search shows ("Delete all" names this many).
+    private(set) var total = 0
     var search = "" { didSet { reload() } }
     @ObservationIgnored private let store: HistoryStore?
     @ObservationIgnored private var loading: Task<Void, Never>?
@@ -40,17 +42,15 @@ final class HistoryModel {
         }
     }
 
-    func markInserted(_ saved: Task<Int64?, Never>?) {
-        Task {
-            guard let id = await saved?.value else { return }
-            try? await store?.setInserted(id: id, true)
-            reload()
-        }
+    func markInserted(_ saved: Task<Int64?, Never>?) async {
+        guard let id = await saved?.value else { return }
+        try? await store?.setInserted(id: id, true)
+        reload()
     }
 
-    func update(_ entry: HistoryEntry, text: String) {
+    func update(_ id: Int64, text: String) {
         Task {
-            try? await store?.update(id: entry.id, text: text)
+            try? await store?.update(id: id, text: text)
             reload()
         }
     }
@@ -62,7 +62,8 @@ final class HistoryModel {
             guard let store else { return }
             if days > 0 { try? await store.deleteOlder(than: Date.now.addingTimeInterval(-Double(days) * 86_400)) }
             let found = (try? await store.entries(search: search)) ?? []
-            if !Task.isCancelled { entries = found } // a newer search may have started
+            let all = search.isEmpty ? found.count : (try? await store.entries(search: "").count) ?? found.count
+            if !Task.isCancelled { (entries, total) = (found, all) } // a newer search may have started
         }
     }
 

@@ -43,5 +43,6 @@ public struct NotesStore: Sendable {
         return migrated
     }
 
-    public func save(_ notes: [Note]) throws { try file.save(notes) }
+    /// Blank notes aren't kept.
+    public func save(_ notes: [Note]) throws { try file.save(notes.filter { !$0.text.isEmpty }) }
 }

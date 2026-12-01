@@ -16,6 +16,8 @@ public struct Snippet: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var enabled: Bool
     public var created: Date
     public var modified: Date
+    /// How many times it has been typed, shown on the Snippets page (a count only).
+    public var uses = 0
 
     public init(id: UUID = UUID(), mode: Mode = .anywhere, name: String = "", trigger: String, text: String,
                 category: String = "", language: String = "", enabled: Bool = true, created: Date = Date(),
@@ -34,7 +36,7 @@ public struct Snippet: Codable, Equatable, Hashable, Identifiable, Sendable {
 
     public var key: String { PhraseMatcher.key(trigger) }
 
-    enum CodingKeys: String, CodingKey { case id, mode, name, trigger, text, category, language, enabled, created, modified }
+    enum CodingKeys: String, CodingKey { case id, mode, name, trigger, text, category, language, enabled, created, modified, uses }
 
     // Snippets saved before modes existed expanded anywhere, and keep doing so.
     public init(from decoder: Decoder) throws {
@@ -49,6 +51,7 @@ public struct Snippet: Codable, Equatable, Hashable, Identifiable, Sendable {
         enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         created = try c.decodeIfPresent(Date.self, forKey: .created) ?? Date()
         modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? created
+        uses = try c.decodeIfPresent(Int.self, forKey: .uses) ?? 0
     }
     var scope: String { "\(key)\u{1F}\(language)" }
 }
@@ -120,6 +123,26 @@ public struct SnippetLibrary: Equatable, Sendable {
         Set(Dictionary(grouping: snippets.filter(\.enabled), by: \.scope).values.filter { $0.count > 1 }.flatMap { $0.map(\.id) })
     }
 
+    /// Enabled snippets whose trigger is part of another enabled one's: only the longer one is typed when both match.
+    /// Maps each to the other's trigger, for the warning on its row.
+    public var clashes: [UUID: String] {
+        let on = snippets.filter(\.enabled)
+        var found: [UUID: String] = [:]
+        for a in on {
+            if let b = on.first(where: { $0.id != a.id && $0.key != a.key && " \($0.key) ".contains(" \(a.key) ")
+                && ($0.language.isEmpty || a.language.isEmpty || $0.language == a.language) }) {
+                (found[a.id], found[b.id]) = (b.trigger, found[b.id] ?? a.trigger)
+            }
+        }
+        return found
+    }
+
+    public mutating func count(_ used: [UUID]) {
+        for id in used { if let index = snippets.firstIndex(where: { $0.id == id }) { snippets[index].uses += 1 } }
+    }
+
+    public mutating func deleteAll() { snippets = [] }
+
     private func checkTrigger(_ snippet: Snippet) throws {
         if let other = snippets.first(where: { $0.id != snippet.id && $0.scope == snippet.scope }) {
             throw SnippetError.duplicateTrigger(usedBy: other.name)
@@ -153,23 +176,23 @@ public struct SnippetEngine: Sendable {
     public init(_ library: SnippetLibrary) { self.library = library }
 
     /// `now` and `locale` fill in {date}, {time} and {day} when a snippet is used.
-    public func expand(_ text: String, language: String, now: Date = Date(), locale: Locale = .current) -> (text: String, expansions: Int) {
+    public func expand(_ text: String, language: String, now: Date = Date(), locale: Locale = .current) -> (text: String, expansions: Int, used: [UUID]) {
         let ambiguous = library.ambiguous
         let usable = library.snippets.filter { $0.enabled && !ambiguous.contains($0.id) && ($0.language.isEmpty || $0.language == language) }
         // Whole dictation first: the dictation, without its closing punctuation, is just the trigger.
         let spoken = PhraseMatcher.key(text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)))
         let whole = usable.filter { $0.mode == .whole && $0.key == spoken }
         if let match = whole.first(where: { !$0.language.isEmpty }) ?? whole.first {
-            return (Self.fill(match.text, now: now, locale: locale), 1)
+            return (Self.fill(match.text, now: now, locale: locale), 1, [match.id])
         }
         var chosen: [String: Snippet] = [:]
         for snippet in usable where snippet.mode == .anywhere {
             if let current = chosen[snippet.key], !current.language.isEmpty || snippet.language.isEmpty { continue }
             chosen[snippet.key] = snippet // a snippet for this language overrides an "any language" one
         }
-        let rules = library.snippets.filter { chosen[$0.key]?.id == $0.id }.map { ($0.key, Self.fill($0.text, now: now, locale: locale)) }
-        let result = PhraseMatcher.replace(in: text, rules: rules)
-        return (result.text, result.count)
+        let rules = library.snippets.filter { chosen[$0.key]?.id == $0.id }
+        let result = PhraseMatcher.replace(in: text, rules: rules.map { ($0.key, Self.fill($0.text, now: now, locale: locale)) })
+        return (result.text, result.used.count, result.used.map { rules[$0].id })
     }
 
     /// {date} → 23 November 2026, {time} → 14:05, {day} → Monday, in the user's own format.
@@ -250,6 +273,7 @@ extension SnippetLibrary {
             var updated = new
             updated.id = existing.id
             updated.created = existing.created
+            updated.uses = existing.uses
             return updated
         })
     }

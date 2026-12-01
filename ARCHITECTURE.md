@@ -4,7 +4,7 @@ Status: **as built, 0.1.0 beta (2026-11-22)**. This page describes the code as i
 
 ## 1. Goals that shape the design
 
-1. Inference is **always local**. The network is used only to download the models the user chooses.
+1. Inference is **always local**. The network is used only to download the models the user chooses and, if the user connects it, to read their Google Calendar (ADR-30).
 2. The speech engine sits behind **one small module** (`WhisperEngine`), so it can be replaced without touching the UI.
 3. It runs on **Apple Silicon and Intel** within measured limits (Intel is built but not yet tested on real hardware).
 4. **Minimal dependencies** (Ponytail): whisper.cpp is the only third-party runtime dependency.
@@ -33,9 +33,10 @@ Sources/
                            HistoryStore, LevelMeter, ModelStore, Pasteboard (snapshot, ⌘V key), Recommender
                            (+ ModelCatalog), TextCleanup. Imports Foundation/AVFoundation/AppKit (pasteboard only).
   WhisperEngine/           WhisperEngine.swift: the ONLY code that imports whisper.cpp
-  EsyType/                 the app
+  EsyType/                 the app (`EsyType --mcp` runs the local MCP server instead, ADR-30)
     App/                   main.swift, AppDelegate (menu, launch), WindowController, Permissions, Preferences,
                            Snapshots (Debug only)
+    Connections/           Settings ▸ Connections: CalendarConnection (+ loopback OAuth redirect), ConnectionsPane
     Dictation/             DictationController, Hotkeys, TextInserter
     DesignSystem/          Brand (tokens, fonts), Components (glass, buttons, bars, keycaps)
     History/ Models/ Onboarding/ Overlay/ Windows/   SwiftUI screens and the overlay panel
@@ -101,7 +102,9 @@ System SQLite, WAL, files `0600`, columns id, created_at, text, language, durati
 
 ## 6. Security and privacy architecture
 
-- Network: only `ModelStore` (HTTPS, pinned Hugging Face revision, SHA-256 verified). No update checks, analytics or telemetry. `Scripts/privacy-check.sh` checks this.
+- Network: `ModelStore` (HTTPS, pinned Hugging Face revision, SHA-256 verified) and, only after the user connects Google Calendar, `GoogleCalendarClient` (Google's OAuth and Calendar endpoints, ephemeral session, ADR-30). Never during dictation. No update checks, analytics or telemetry. `Scripts/privacy-check.sh` checks this.
+- Credentials: Google tokens only in the login Keychain (one generic-password item, not synchronised). The OAuth client file is the owner's, in Application Support (0600), never in the app or repository.
+- MCP: a stdio server started by the AI app (`EsyType --mcp`); no listening port. It reads one file the app writes from what the user approved, and nothing else.
 - Logging: stages, timings and error messages only, never transcripts or audio. whisper.cpp's own logging and printing are switched off.
 - Audio stays in memory and is released after transcription. History is a local `0600` SQLite file the user can clear.
 - Hardened Runtime, non-sandboxed. Entitlements: `com.apple.security.device.audio-input`; builds not signed with a Developer ID also get `com.apple.security.cs.disable-library-validation` (ADR-13). Not notarised (owner's decision, 2026-11-22).
@@ -284,6 +287,127 @@ System SQLite, WAL, files `0600`, columns id, created_at, text, language, durati
 - **Formats:** CSV import accepts the Windows column names (aliases), JSON import/export for dictionary and snippets, history CSV/JSON export; exports go to Downloads with a unique name. Snippet limit 4,000 characters; "anywhere" needs ≥ 2 words.
 - **Storage changes (migrated in place):** `history.sqlite` gains `inserted` (old rows = 1); `notes.json` replaces `scratchpad.txt` (non-empty old text becomes the first note; the old file is left untouched).
 - **UI:** shared `PageHero` (dismissible, per page), `SectionCard`, `PillButton`, `SearchField`, `Segmented`, `SwitchRow`, `EmptyList`; Text Cleanup page merged into Style as "Clean, before any style"; the old dictionary tab removed.
+
+### ADR-24: The voice wave is drawn by AppKit, not SwiftUI (2026-11-23)
+
+- **Problem:** the app lagged. History used 100 % of the main thread with the window open: a 30 fps SwiftUI wave made SwiftUI re-render (and, with an accessibility client running, rebuild) the whole page every frame, and each History row read app names from disk every time.
+- **Options:** slower or fewer waves; a SwiftUI `Canvas` (still walks the whole page: 11–30 %); a nested `NSHostingView` (made the window lay out every frame: 30–40 %); a plain `NSView` drawn on a display link.
+- **Choice:** `WaveView` (NSView + `CADisplayLink`, 30 fps) wrapped by `SpeakingWave`. It repaints only its own pixels, stops when EsyType isn't the active app, its window is hidden or Reduce Motion is on. App names are cached; History rows offer Copy/Edit/Delete as accessibility actions; the window's hosting view no longer measures the page (the window keeps `contentMinSize`). **Corrected 2026-11-25:** that minimum wasn't enforced. A hosting view that is the window's content view resets it to zero once on screen, so it now sits inside a plain container view.
+- **Result (real app, Activity numbers from `ps`):** History 100 % → 11 %, other pages with a wave 7–11 %, EsyType in the background 0.4 %.
+- **Downside:** the wave isn't SwiftUI, so SwiftUI transitions (scale) don't apply to it; it fades with its card.
+
+### ADR-25: Type only into text, and finish before quitting (2026-11-24)
+
+- **Problems (QA 2026-11-24):** any focused element counted as a place to type, so dictating at a web page body or a window was reported as typed, with the clipboard restored and the text nowhere (7/7). Quitting mid-transcription exited while whisper was running: SIGABRT and a lost dictation (4/4).
+- **Typing:** the focused element must be a text area, or a text field or combo box whose value can be set, and not a password field (`Clipboard.acceptsText`). A "settable selection" was rejected as the test: Chrome reports one for checkboxes. Everything else is copied, as ADR-6 already did for other unsafe cases.
+- **Quitting:** `applicationShouldTerminate` returns `.terminateLater`; `shutDown` drops an unfinished recording, waits for the transcription, its History entry and any model load, then frees the model and replies.
+- **Downsides:** apps that take pasted text but report another role (a selected spreadsheet cell, a terminal with no accessibility) now get a copy instead of a paste. A read-only text area still counts as text. Quitting during a very long transcription waits for it (30 min of audio took 47 s in Phase 9).
+
+### ADR-26: Dictations at a password field aren't saved to History (2026-11-25)
+
+- **Problem:** such a dictation was never typed, but its text was kept in History (owner's decision: don't keep it).
+- **Choice:** checked when recording starts and again before saving, with the target app in front: the focused element is a secure text field. If the app doesn't say what has focus (Chrome with accessibility asleep), macOS's secure keyboard input decides (`Clipboard.isPassword`). Secure input alone was rejected: Terminal can switch it on for ordinary typing, and normal dictations would silently go unsaved.
+- **Unchanged:** the text is on the clipboard (marked concealed) and in memory for Paste Last until EsyType quits; Insights counts its words, not its text.
+- **Downsides:** a dictation that only starts or ends at a password field isn't saved either. Web pages that fake a password box with an ordinary field can't be recognised. If an app hides its focus while something else holds secure input, that dictation isn't saved. Entries saved before this change stay.
+
+### ADR-27: Windows handover, 25 Nov 2026 (2026-11-25)
+
+- **Problem:** Windows 0.5.0 was built from the Mac design and added owner decisions and features the Mac lacked (handover artifact HrKkxny1vXkT52pdRhYmxS).
+- **Choice:**
+  - **Wave** amber, white, blue (a mid grey instead of white on light surfaces, where white would vanish). Logo and app icon unchanged.
+  - **Pill:** a dark capsule in both themes: `NSVisualEffectView` behind-window blur cut to the capsule, a 68% dark tint over it, a top sheen, a thin light edge, and a shadow only outside the capsule, in a window big enough for it (680 × 148). Measured over white: text 6.0:1, bars 8.2:1.
+  - **Typed pill:** Copy, Use original (only when the typed text differs from what the engine heard) and Undo. Use original removes the text the same safe way as Undo, types the engine's text, and corrects the History row. One timer at a time.
+  - **Keys:** right Shift added; taps are under 400 ms; one tap of the push-to-talk key stops hands-free (a long press, or the key with another key, doesn't).
+  - **Style:** Clean or Verbatim (`verbatim`, leaves the Clean switches alone); Try it runs Clean.
+  - **Counts:** Dictionary and Snippet entries keep `uses` (0 in older files); snippets warn when one trigger contains another.
+  - **Insights:** Code, Notes and Browser kinds; the split counts from Monday; with "Remember which app" off, new words count as Other.
+  - **Privacy:** Delete All Data (History, totals, dictionary, snippets, notes); Clear History keeps the totals.
+  - **Setup:** Privacy and Ready added (11 steps: Windows' ten plus Accessibility).
+  - **Sounds** are off by default.
+- **Kept different on the Mac:** push to talk stays **on** by default (Windows has another hold shortcut; on the Mac "off" would leave none); hiding the pill from screen sharing stays; language choice is never greyed out (every Mac model is multilingual); native controls keep macOS sizes (custom ones are at least 32 pt); History rows don't show "Clean, Professional" (it isn't stored).
+- **Not started:** EsyMeet. Its findings for later: two tracks placed by capture timestamp, and `audio_ctx` = clip length + 256 frames for meeting pieces, to be re-measured on Apple Silicon.
+- **Downsides:** entries saved under Documents before today stay there (Notes is now its own kind). A dictation that uses a word or snippet rewrites its small JSON file. Anyone who never touched the sound switches loses the sounds until they turn them on.
+- **Migration:** none needed; older builds ignore the new fields.
+
+### ADR-28: Repeats are removed only from a list of small words (2026-11-25)
+
+- **Problem:** Repeated words/phrases removed anything not on a list of exceptions, so "alpha alpha bravo", "New York, New York is…" and "1 2 1 2 5" silently lost content (QA bug 1).
+- **Options:** a longer list of exceptions (never complete); only whole-sentence repeats; a list of what may be removed.
+- **Choice:** the last. One word: pronouns, articles, joining words and helpers. A phrase: 2–5 everyday words at the start of a sentence (after "so", "and", "well"… at most), so "If you can, you can do it" stays. The second copy goes, so the first keeps its capital. Same idea for square brackets: only known sound notes, or a transcript that is nothing else.
+- **Downsides:** some real stumbles stay ("the report the report is", "big big"); a deliberate repeat made only of everyday words at the start of a sentence ("I know, I know what you mean") is still shortened. Three or more in a row always stay. "Dr.Smith" and "e.g.this" don't get a space. A sound note EsyType doesn't know is typed. A main verb after a filler keeps its comma ("The album, um, sold well" gives "The album, sold well").
+- **Migration:** none.
+
+### ADR-29: Meetings use Whisper's normal window on the Mac (EsyMeet 11.0, 2026-11-25)
+
+- **Problem:** Windows found that a short encoder window (`audio_ctx` = clip + 256) made meeting pieces about 5× faster at almost no cost, and asked for a re-measure on Apple Silicon.
+- **Measured** (M4 16 GB, Metal, 60 clips of 1.2–15.9 s, 331 s total; four macOS voices reading meeting sentences with ten product names; synthetic speech): normal vs short window, time per clip / word errors / names found of 40.
+  - Base Q8: 0.114 s vs 0.079 s / 6.1 % vs 8.1 % / 28 vs 25.
+  - Small Q8: 0.312 s vs 0.215 s / 4.9 % vs 6.7 % / 30 vs 28.
+  - Turbo Q5: 1.354 s vs 1.272 s / 4.2 % vs 37.8 % / 35 vs 17.
+  - Turbo Q8: 1.403 s vs 1.245 s / 4.2 % vs 41.3 % / 35 vs 16. With the short window Turbo returned single words, repeated the text twice or looped ("It's the end. It's the end…").
+- **Options:** short window for Base/Small only; short window everywhere; normal window everywhere.
+- **Choice:** normal window everywhere, with the model chosen for dictation. On the M4 even Turbo keeps up: 1.4 s for a typical 5.5 s piece is 0.25 of real time per track, and both tracks rarely speak at once. The short window saves about 0.1 s per piece on Base/Small but loses accuracy and names, and it breaks Turbo. `transcribe(shortWindow:)` stays only so the study can be rerun (`meetingWindow` test).
+- **Downsides:** Turbo costs about 1.3 s per piece whatever its length, so 11.1 should cut longer pieces (up to 30 s) rather than many short ones; a slower Mac, or dictating during a busy meeting, makes meeting text lag. Synthetic speech only, no real meeting audio.
+- **Migration:** none.
+
+### ADR-30: Google Calendar connection and a local, read-only MCP server (2026-11-25)
+
+- **Problem:** AI apps (Claude, Cursor) can't see the user's meeting context. EsyMeet has no meeting notes yet, so the only honest context today is the calendar. Connecting must not weaken dictation's privacy.
+- **Calendar.** One read-only connector, Google Calendar: OAuth 2.0 authorization code with PKCE (S256) and `state`, redirect to `http://127.0.0.1:<random port>` (Google's loopback method for Desktop clients; custom URI schemes are no longer allowed). The listener binds to IPv4 loopback only, takes one sign-in, closes after the reply or 5 minutes. Scope `calendar.events.owned.readonly`, the narrowest that reads the primary calendar; if the user unticks it, nothing is kept. Tokens go to the login Keychain only. Events (next 7 days, at most 20, `primary`) are fetched when Settings ▸ Connections opens or on Refresh: **no background sync**. Titles, places, notes and names are cut to fixed lengths; HTML is stripped from notes; links only if `https`. Events stay in memory.
+- **OAuth client.** A native app can't keep a secret, so EsyType ships none. A developer downloads a Desktop app client JSON from Google Cloud Console and puts it at `google-oauth-client.json` (0600) by hand; it's validated (Desktop type, client ID shape) on every page open. **2026-11-26, owner's decision: no connector that needs a file from the user.** Without a client file, Google Calendar is listed as planned and the AI-app cards are hidden; with one, or while connected (so it can always be disconnected), the full connector shows. Migration: when EsyAI has a verified Google client, ship its ID in the app and drop the file.
+- **Disconnect:** after confirmation: the shared file and the Keychain item are deleted first, then Google's revoke endpoint is called (best effort). Sharing is switched off, so reconnecting needs a new opt-in. Expired or revoked grants (`invalid_grant`) delete the tokens and ask to connect again.
+- **MCP options:** (a) the server signs in to Google itself (needs tokens and the network in a second process); (b) an HTTP server in the app (a listening port); (c) a stdio server that reads only a file the app writes from approved data. **Choice: (c)**, as `EsyType --mcp` (the same binary, so no new target or build step). `mcp-calendar.json` (0600) exists only while connected **and** sharing is on: written after each fetch, deleted on sharing off, disconnect, a dead grant, and — with sharing turned off — whenever the app finds no Google sign-in (at launch and on page open; QA H1). Times go out in the Mac’s time zone with its offset, so all-day dates survive (QA M2). Title and time by default; location, notes, attendees and link only with the separate "Include event details" switch — enforced again by the server. Ended events aren't returned. No file → every tool returns "isn't sharing" (fail closed).
+- **Protocol:** JSON-RPC 2.0, one message per line, initialize-based MCP (2025-11-25, also 2025-06-18, 2025-03-26, 2024-11-05). Tools `list_upcoming_events` (limit 1–20) and `get_event`, annotated read-only; no resources, prompts or sampling. The 2026-07-28 spec drops initialize; its clients probe with `server/discover`, get "method not found" and fall back to initialize, which that spec allows. No tool writes, RSVPs or messages.
+- **Clients:** Claude Desktop, Claude Code and Cursor launch local stdio servers (their official setup docs); Settings shows each one's configuration. ChatGPT's developer mode connects only to remote MCP servers, so it isn't offered.
+- **Later sources (EsyMeet notes)** would be another file with its own switch and its own tools; nothing is built for them now.
+- **Downsides:** what AI apps see is as fresh as the last time Connections was opened. Ad-hoc signed builds may make macOS ask for the Keychain item again after a rebuild. Unverified Google apps show a warning and, in Testing mode, may expire refresh tokens (Google's policy, not checked here). The MCP path in the config points at the app's location at copy time.
+- **Migration:** none; all new files and preferences, off by default.
+
+### ADR-31: Meeting capture: two tracks, a process tap, pieces cut at pauses (EsyMeet 11.1, 2026-11-26)
+
+- **Problem:** EsyMeet needs what the user says and what the Mac plays, kept apart, on one timeline, without saving audio.
+- **Options for "Others":** ScreenCaptureKit audio (needs Screen Recording permission, macOS 13); a Core Audio process tap (permission "System Audio Recording Only", macOS 14.2); a virtual audio driver (an install, kernel-adjacent).
+- **Choice:** the process tap: a mono tap of the default output device that excludes EsyType (changed in 11.2 from a global tap, which also recorded sound sent to virtual devices), in a private aggregate device on that output, reopened when the default output changes. "You" reuses `AudioRecorder` (its device choice, fallback and device-change restart) with `onChunk`, which keeps nothing and has no length limit. Each track is a `MeetingTimeline`: a chunk is placed by the host time of its first sample; a gap over 50 ms is filled with silence, an overlap over 50 ms is dropped; a 1 s timer fills silence up to 1 s ago, because the tap sends nothing while the Mac is quiet. A piece ends after 0.5 s of quiet once it is 5 s long (2 s in the plan; longer pieces cost Turbo less, ADR-29), or at 30 s at its quietest 100 ms in the last 5 s. Silent pieces are dropped, so silence is never transcribed. Audio lives in memory only: at most one piece per track.
+- **Downsides:** macOS 14.0–14.1 records "You" only (`recordsOthers` false). If the user denies the permission the tap sends silence, not an error, so 11.2 must warn when "Others" stays silent. "Others" is everything the Mac plays, notifications included. A device that delivers audio more than 1 s late loses the overlap (`shortcut:` comment in `MeetingCapture`). Text appears 5–30 s after it's said.
+- **Migration:** none. `NSAudioCaptureUsageDescription` added to Info.plist.
+
+### ADR-32: The EsyMeet session page (EsyMeet 11.2, 2026-11-26)
+
+- **Problem:** start, pause and stop a meeting, see both tracks live, and share Whisper with dictation without slowing dictation down.
+- **Choice:** `MeetingModel` (app, `@Observable`) owns a `MeetingCapture` while recording. Pause ends the capture and Resume starts a new one; times continue from the recorded seconds, so pauses are left out. Pieces go into one queue and are transcribed one at a time by `DictationController.transcribeMeetingPiece`, using the same loaded model. That waits while a dictation records or transcribes, so dictation comes first, and a dictation waits at most for one piece already running (≤1.4 s with Turbo). Text Cleanup and the dictionary are applied; Style, snippets, History and Insights are not. Lines are kept in time order as the two tracks finish. While recording, the menu-bar icon turns red (its VoiceOver label says so) and EsyMeet shows a red dot in the sidebar. Quitting stops the meeting and transcribes the pieces already recorded before Whisper is freed. A notice appears when "Others" is silent for 30 s (a denied permission gives silence) or can't be recorded (before macOS 14.2).
+- **Downsides:** the transcript is in memory only until 11.4 (Copy is there; the page says it isn't saved). No pill during meetings: the pill belongs to dictation, so the indicator is the menu-bar icon plus macOS's own microphone and audio-recording indicators. The page doesn't scroll itself to the newest line. "Others" is everything played on the current output, notifications included.
+- **Migration:** none.
+
+### ADR-33: Echo on speakers (EsyMeet 11.3, 2026-11-26)
+
+- **Problem:** without headphones the microphone hears what the speakers play, so the same words show up as "You" and "Others".
+- **Options:** (1) Apple's voice processing (`setVoiceProcessingEnabled`) cancels echo in the audio, but it changes the microphone signal dictation also relies on, ducks other apps' sound, and I haven't checked whether it cancels sound from other apps (the meeting app); (2) a home-made echo canceller: much code and tuning; (3) compare the text after transcription.
+- **Choice:** (3). `MeetingEcho.isEcho` (EsyTypeCore) calls a "You" line an echo when at least 70 % of its words (lower case, letters and digits) appear in what "Others" said from 1 s before to 1 s after it, each word counted once. `MeetingModel` checks this when a "You" line arrives and, when an "Others" line arrives, removes "You" lines that now turn out to be echoes. The page counts the lines left out and suggests headphones.
+- **Downsides:** when you talk over Others on speakers, the line is kept with the echoed words in it. A short reply that repeats Others' words at the same moment ("Thursday?") is dropped. An echo can show for a few seconds until its "Others" line is transcribed.
+- **Migration:** none; transcripts aren't saved yet.
+
+### ADR-34: Past meetings (EsyMeet 11.4, 2026-11-26)
+
+- **Problem:** keep meeting transcripts, find them again, and share them as text, without saving audio.
+- **Choice:** a `meetings` table in the existing `history.sqlite` (id, created_at, title, seconds, lines as JSON). The methods live in `MeetingStore.swift` as a `HistoryStore` extension. `MeetingModel` opens its own connection and saves the transcript as soon as it has a line, after every new line, and on Pause, Stop and Quit, so a crash loses at most the piece being transcribed. Saves run one after another so a meeting gets one row. Search matches the title or any line's text (`json_each`, case-insensitive like History). The EsyMeet page lists past meetings with search, open (inline), and a menu: Copy, Copy for AI, Export as Text or Markdown (Downloads helper), Rename, Delete. Copy for AI and .txt add a header saying who "You" and "Others" are (plain text, no AI; open question 3). History's "Keep history" setting covers meetings: "Don’t keep history" saves none, and a day limit removes older meetings when EsyMeet opens. Delete All Data includes meetings; Clear History doesn't. Insights' "Meetings transcribed" counts saved meetings. A new meeting can't start while the last one is still being transcribed, so late lines can't land in the new one. Each connection waits up to 5 s for the other's write (`sqlite3_busy_timeout`), because Delete All Data clears both at once.
+- **Downsides:** a full scan for search (`shortcut:` comment). Line times are the start of the piece, not of the speech, so a line can show a few seconds early. No audio means no playback. The just-finished meeting appears both on the page and in the list.
+- **Migration:** `CREATE TABLE IF NOT EXISTS`; older files gain the table on launch.
+
+### ADR-35: Meeting detection (EsyMeet 11.5, 2026-11-26)
+
+- **Problem:** offer to transcribe when a call starts, without ever recording on its own.
+- **Options:** (1) any app using the microphone: would also fire for dictation apps (Wispr Flow is installed here), Siri and voice notes; (2) watch the calendar: needs Google Calendar and misses unplanned calls; (3) a list of call apps and browsers whose processes use the microphone (`kAudioProcessPropertyIsRunningInput`, macOS 14).
+- **Choice:** (3). `CallApps` (EsyTypeCore) reads Core Audio's process list and names the call apps using the microphone. A bundle ID counts when it is on the list or a helper of one ("com.google.Chrome.helper", seen on this Mac). Safari records through `com.apple.WebKit.GPU` and FaceTime calls through `com.apple.avconferenced`. `MeetingDetector` checks every 2 s and shows a small panel at the top right, "Meeting detected: <app> is using the microphone. Transcribe it with EsyMeet?" with Start and Not now, when an app starts using the microphone while no meeting is recording. The panel doesn't take the keyboard, is hidden from screen sharing like the pill (same setting), is announced to VoiceOver, and closes when the app stops using the microphone or a meeting starts. Start starts the meeting and opens EsyMeet only if it couldn't start. The switch "Ask to transcribe when a call starts" is on the EsyMeet page (on by default). Debug builds accept `-testCallApp <bundle ID>` so tests can count another process.
+- **Downsides:** polling (`shortcut:` comment). Any WebKit app using the microphone shows as "Safari", and a browser counts for any page that uses the microphone, not only calls. A call app already using the microphone when EsyType opens is asked about once. The bundle IDs for FaceTime and Safari come from this Mac's process list and Apple's process names, not from a real call (not yet checked); Chrome's helper was checked with a real page.
+- **Migration:** none.
+
+### ADR-36: Waking Chrome's accessibility for insertion (2026-11-27)
+
+- **Problem:** Chrome builds its accessibility tree only when an assistive app asks for it. Until then, asking for the focused element returns `-25212` (no value), so EsyType couldn't tell a text box from anything else and copied instead of typing (release QA bug 1).
+- **Options:** (1) paste blind when Chrome doesn't answer: ⌘V can land somewhere that isn't text, and password fields can't be detected; (2) Electron's `AXManualAccessibility`: Chrome 158 ignores it (`-25205`); reading the window's tree (401 elements) doesn't wake it either; (3) VoiceOver's `AXEnhancedUserInterface` on the app: wakes Chrome about 2 s later (measured 2.01–2.04 s on fresh Chrome 158), but while it's on, window managers move the app's windows badly and big pages run slower; switching it off puts Chrome back to sleep at once.
+- **Choice:** (3), only for an app that answers `-25212`, and only while you're in it. `TextInserter.focusedElement` switches it on the first time (normally at recording start, through the password check); `insert` waits up to 3 s from the switch for an answer; leaving the app switches it off. Native apps answer even with nothing focused (Safari: `AXWebArea`), so they're never switched.
+- **Downsides:** if you dictate into Chrome less than about 2 s after starting, the text waits up to that long. Chrome applies Accessibility changes a few ms late, so `undoLast` waits up to 200 ms for its selection and replacement (fixed 2026-12-01). While the switch is on, a second window move or resize in a row didn't land within 3 s (measured), so window managers can misbehave on Chrome during and right after a dictation. Quitting EsyType while in Chrome leaves Chrome's switch on until Chrome quits. Electron apps (Slack, Cursor) are expected to behave the same but weren't tested.
+- **Migration:** none.
 
 ### ADR-9: Optional LLM refinement deferred to Phase 8
 
