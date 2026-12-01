@@ -28,6 +28,27 @@ final class DictionaryModel {
         return DictionaryEngine(dictionary, builtIns: defaults.bool(forKey: Pref.builtInNames), hints: defaults.bool(forKey: Pref.dictionaryHints))
     }
 
+    /// A word you fixed by hand after dictating, offered but not yet added: switched off, with this note (ADR-37).
+    static let suggestedNote = "Suggested from your edit"
+    static func isSuggestion(_ entry: DictionaryEntry) -> Bool { !entry.enabled && entry.note == suggestedNote }
+
+    /// Keeps a fix as a suggestion, unless that wording already has an entry. Returns its id.
+    func suggest(heard: String, wanted: String) -> UUID? {
+        let entry = DictionaryEntry(spoken: heard, replacement: wanted, enabled: false, note: Self.suggestedNote)
+        guard !dictionary.entries.contains(where: { $0.key == entry.key }), change({ try $0.add(entry) }) == nil else { return nil }
+        return entry.id
+    }
+
+    /// Turns a suggestion into an ordinary entry.
+    func accept(_ id: UUID) {
+        change { dictionary in
+            guard var entry = dictionary.entries.first(where: { $0.id == id }) else { return }
+            entry.enabled = true
+            entry.note = ""
+            try dictionary.update(entry)
+        }
+    }
+
     /// Applies `body` and saves. Returns an error message instead of changing anything if it fails.
     @discardableResult
     func change(_ body: (inout PersonalDictionary) throws -> Void) -> String? {

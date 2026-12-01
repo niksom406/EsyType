@@ -140,3 +140,28 @@ func cleansWhatItShould(input: String, expected: String) {
     #expect(clean("two  spaces  in src/main.swift", .none) == "two  spaces  in src/main.swift")
     #expect(clean("stray \u{E000}9\u{E001} mark") == "Stray  mark") // can't index past the protected list
 }
+
+// ADR-37. Simulated: made-up transcripts.
+@Test(arguments: [
+    ("It was, you know, really hard.", "It was, really hard."),
+    ("You know, we should leave.", "We should leave."),
+    ("I mean, it works.", "It works."),
+    ("We could, I mean, try again.", "We could try again."),
+    ("Like, it was fun.", "It was fun."),
+    ("If you know, tell me.", "If you know, tell me."),
+    ("I like, say, tea.", "I like, say, tea."),
+    ("Do you know the way?", "Do you know the way?"),
+    ("Things like apples, pears and plums.", "Things like apples, pears and plums."),
+    ("You know what I mean.", "You know what I mean."),
+] as [(String, String)])
+func removesAsides(input: String, expected: String) {
+    #expect(clean(input) == expected)
+}
+
+@Test func fixesCommonMisspellingsOnlyWhenOn() {
+    #expect(clean("Definately a lot, alot of seperate parts. https://alot.example/seperate") == "Definitely a lot, a lot of separate parts. https://alot.example/seperate")
+    #expect(clean("alot", CleanupOptions(spelling: false)) == "Alot")
+    #expect(clean("alot", .none) == "alot")
+    #expect(clean("alot", all, "hi") == "Alot") // English only
+    #expect(CommonMisspellings.fixes.keys.allSatisfy { $0 == $0.lowercased() })
+}

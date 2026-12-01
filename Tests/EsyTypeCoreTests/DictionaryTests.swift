@@ -258,7 +258,8 @@ private func csv(_ text: String) throws -> [DictionaryCSV.Row] { try DictionaryC
             == "ask ChatGPT about Supabase")
     let mine = PersonalDictionary([DictionaryEntry(spoken: "chat gpt", replacement: "Chat-GPT")])
     #expect(DictionaryEngine(mine, builtIns: true).apply(to: "ask chat gpt", language: "en").text == "ask Chat-GPT")
-    #expect(BuiltInNames.names.count >= 25)
+    #expect(BuiltInNames.names.count >= 50)
+    #expect(DictionaryEngine(PersonalDictionary(), builtIns: true).apply(to: "my mac book and air pods", language: "en").text == "my MacBook and AirPods")
 }
 
 @Test func hintsCanBeSwitchedOff() {

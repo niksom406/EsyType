@@ -565,3 +565,20 @@ Real app `build/EsyType.app` 0.1.0 (20261201.1819), isolated data, Chrome 158.0.
 | Unit tests | 167/167 pass |
 
 Also seen: a midnight clean-up of the scratch folder deleted the test page, so the first runs loaded Chrome's error page and copied (correct: no text box). Recreated and rerun. **Not checked:** Undo after dictating over selected text in Chrome, Electron apps.
+
+## Word lists and learning words you fix (ADR-37), 2026-12-01
+
+Real app `build/EsyType.app` 0.1.0 (20261201.2129), isolated data, TextEdit, loopback input, **Simulated audio** (synthetic voice). The fix was typed with real key events after selecting the word.
+
+| Check | Result |
+|---|---|
+| Dictionary ▸ “Show the list” arrow, real mouse click (your data, 20261201.1958) | **PASS**: opens (ChatGPT row shown, label “Hide the list”), second click closes |
+| Dictate “We met project falcon today.”, change Falcon → FALCON-9 | **PASS**: pill “Add “FALCON-9” to your dictionary?” 3.9 s later; Add → “Added to your dictionary”; entry Falcon → FALCON-9 switched on |
+| Next dictation with “falcon” | **PASS**: typed “The FALCON-9 flew away today.” |
+| Ordinary edit: today → tomorrow | **PASS**: no question within 10 s |
+| Sarah → Zorblax, then Not now | **PASS**: pill closed; Zorblax listed under Suggestions |
+| Meeting prompt: throwaway Chrome page turns on the real microphone | **PASS**: “Meeting detected” with Start and Not now after 2.5 s; Not now closed it |
+| Unit tests (asides, misspellings, more names, CorrectionFinder) | 171/171 pass |
+| Log | no test words in the system log; settings unchanged after the test |
+
+**Not checked:** a human voice; Chrome or other apps for the edit watch (only TextEdit); Zoom, Teams or FaceTime for the meeting prompt; the Style switch for misspellings in the app (unit tests only).

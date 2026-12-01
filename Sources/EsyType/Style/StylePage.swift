@@ -16,6 +16,7 @@ struct StylePage: View {
     @AppStorage(Pref.cleanRepeatedPhrases) private var repeatedPhrases = true
     @AppStorage(Pref.cleanPunctuation) private var punctuation = true
     @AppStorage(Pref.cleanCapitalisation) private var capitalisation = true
+    @AppStorage(Pref.cleanSpelling) private var spelling = true
 
     private var settings: StyleSettings { model.settings }
 
@@ -179,11 +180,12 @@ struct StylePage: View {
         SectionCard("Clean, before any style") {
             Text("Clean runs first in every app: it removes noise and fixes layout. Links, emails, code, names and numbers are never changed.")
                 .font(.esy(13)).foregroundStyle(Brand.inkTertiary).fixedSize(horizontal: false, vertical: true)
-            rule("Remove filler words", "“um, uh, erm”, and “hmm” on its own → removed. English only.", $fillers)
+            rule("Remove filler words", "“um, uh, erm”, “hmm” on its own, and “you know”, “I mean”, “like” set off by commas → removed. English only.", $fillers)
             rule("Remove repeated words", "“the the cat” → “the cat”. Only small words such as “the”, “I” and “to”, so names, letters and numbers stay. English only.", $repeatedWords)
             rule("Remove repeated phrases", "“I think, I think we should go” → “I think we should go”. Only everyday words at the start of a sentence. English only.", $repeatedPhrases)
             rule("Fix punctuation and spacing", "“Hello , world .How” → “Hello, world. How”. Keeps “...”, “?!” and paragraphs.", $punctuation)
             rule("Capitalise sentences", "“hello. how are you” → “Hello. How are you”. Leaves iPhone and NASA alone.", $capitalisation)
+            rule("Fix common misspellings", "“definately, alot, seperate” → “definitely, a lot, separate”. \(CommonMisspellings.fixes.count) spellings that are never real words, listed on the Dictionary page. English only.", $spelling)
         }
         .disabled(verbatim)
     }
@@ -195,7 +197,7 @@ struct StylePage: View {
     /// The current switches, so Try it shows what dictating would type.
     private var options: CleanupOptions {
         CleanupOptions(fillers: fillers && !verbatim, repeatedWords: repeatedWords && !verbatim, repeatedPhrases: repeatedPhrases && !verbatim,
-                       punctuation: punctuation && !verbatim, capitalisation: capitalisation && !verbatim)
+                       punctuation: punctuation && !verbatim, capitalisation: capitalisation && !verbatim, spelling: spelling && !verbatim)
     }
 
     private var tryCard: some View {

@@ -9,6 +9,7 @@ struct DictionaryPage: View {
     let model: DictionaryModel
     @AppStorage(Pref.dictionaryHints) private var hints = false
     @AppStorage(Pref.builtInNames) private var builtIns = true
+    @AppStorage(Pref.suggestWords) private var suggestWords = true
     @State private var kind = DictionaryEntry.Kind.word
     @State private var term = ""
     @State private var replacement = ""
@@ -19,10 +20,12 @@ struct DictionaryPage: View {
     @State private var importing: ImportPlan<DictionaryEntry>?
     @State private var status: (text: String, file: URL?)?
     @State private var showBuiltIns = false
+    @State private var showMisspellings = false
     @FocusState private var termFocused: Bool
 
     private var dictionary: PersonalDictionary { model.dictionary }
-    private var shown: [DictionaryEntry] { dictionary.search(query).reversed() }
+    private var shown: [DictionaryEntry] { dictionary.search(query).filter { !DictionaryModel.isSuggestion($0) }.reversed() }
+    private var suggestions: [DictionaryEntry] { dictionary.entries.filter(DictionaryModel.isSuggestion).reversed() }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -32,6 +35,7 @@ struct DictionaryPage: View {
                 HeroButton("Add new word") { kind = .word; termFocused = true }
                 ForEach(examples, id: \.self) { word in HeroChip(word) { query = word } }
             }
+            if !suggestions.isEmpty { suggestionsCard }
             addCard
             listCard
             builtInCard
@@ -96,6 +100,9 @@ struct DictionaryPage: View {
             SwitchRow("Also give these words to the speech engine as a hint",
                       detail: "Off by default. A hint helps the speech engine spell your words, but can slow dictation a little and occasionally puts a dictionary word where it doesn’t belong.",
                       isOn: $hints)
+            SwitchRow("Suggest words you fix after dictating",
+                      detail: "When you change a dictated word into a name or term, such as “falcon” → “FALCON-9”, EsyType offers to add it. It watches only the text it just typed, for up to 45 seconds, and never saves what you type anywhere else.",
+                      isOn: $suggestWords)
             if let status { StatusLine(text: status.text, file: status.file) }
         }
     }
@@ -114,7 +121,7 @@ struct DictionaryPage: View {
     // MARK: List
 
     private var listCard: some View {
-        SectionCard(title: "Your dictionary", count: dictionary.entries.count) {
+        SectionCard(title: "Your dictionary", count: dictionary.entries.count - suggestions.count) {
             PillButton(title: "Import", systemImage: "square.and.arrow.down", action: importFile)
             PillButton(title: "CSV", systemImage: "square.and.arrow.up") { export(DictionaryCSV.export(dictionary.entries), "csv") }
                 .disabled(dictionary.entries.isEmpty)
@@ -159,24 +166,62 @@ struct DictionaryPage: View {
         } else { status = ("Couldn’t save to Downloads.", nil) }
     }
 
-    // MARK: Built-in names
+    // MARK: Suggestions
+
+    private var suggestionsCard: some View {
+        SectionCard("Suggestions", count: suggestions.count) {
+            Text("Words you fixed by hand after dictating. Add one and it’s spelled your way next time.")
+                .font(.esy(13)).foregroundStyle(Brand.inkTertiary).fixedSize(horizontal: false, vertical: true)
+            ForEach(suggestions) { entry in
+                HStack(spacing: 10) {
+                    Text(entry.spoken).font(.esy(14)).foregroundStyle(Brand.inkSecondary)
+                    Image(systemName: "arrow.right").font(.system(size: 11)).foregroundStyle(Brand.inkTertiary).accessibilityLabel("becomes")
+                    Text(entry.replacement).font(.esy(14, .semibold))
+                    Spacer(minLength: 0)
+                    PillButton(title: "Dismiss") { model.change { $0.delete(id: entry.id) } }
+                    AccentButton(title: "Add") { model.accept(entry.id) }
+                }
+                .accessibilityElement(children: .contain)
+            }
+        }
+    }
+
+    // MARK: Built-in lists
 
     private var builtInCard: some View {
-        SectionCard("Built-in product names") {
+        SectionCard("Built-in word lists") {
             SwitchRow("Correct common product names: “chat gpt” becomes ChatGPT, “superbase” becomes Supabase, “microsoft co-pilot” becomes Microsoft Copilot",
                       isOn: $builtIns)
-            Text("A fixed list, kept apart from your dictionary: it can’t be edited and isn’t exported. Your own entries always win. Names that are also everyday words, such as Claude, Notion, Python or Excel, are never changed by it; add them above if you want them.")
+            Text("Fixed lists, kept apart from your dictionary: they can’t be edited and aren’t exported. Your own entries always win. Names that are also everyday words, such as Claude, Notion, Python or Excel, are never changed; add them above if you want them.")
                 .font(.esy(12)).foregroundStyle(Brand.inkTertiary).fixedSize(horizontal: false, vertical: true)
-            DisclosureGroup(isExpanded: $showBuiltIns) {
+            // A plain button, as in EsyMeet's past meetings: the DisclosureGroup's arrow didn't open inside this card.
+            disclosure("product names", BuiltInNames.names.map { ($0.name, "from " + $0.heard.joined(separator: ", ")) }, open: $showBuiltIns)
+            disclosure("common misspellings", CommonMisspellings.fixes.sorted { $0.key < $1.key }.map { ($0.value, "from " + $0.key) }, open: $showMisspellings)
+            Text("Misspellings are fixed, and filler words (um, uh, erm, hmm, and “you know”, “I mean”, “like” set off by commas) removed, by Style ▸ Clean, where each can be switched off.")
+                .font(.esy(12)).foregroundStyle(Brand.inkTertiary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func disclosure(_ name: String, _ items: [(String, String)], open: Binding<Bool>) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { withAnimation(.easeInOut(duration: 0.2)) { open.wrappedValue.toggle() } } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: open.wrappedValue ? "chevron.down" : "chevron.right").font(.system(size: 11, weight: .semibold)).frame(width: 14)
+                    Text("\(open.wrappedValue ? "Hide" : "Show") \(name) (\(items.count))").font(.esy(13, .medium))
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 32)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(open.wrappedValue ? "open" : "closed")
+            if open.wrappedValue {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), alignment: .topLeading)], alignment: .leading, spacing: 8) {
-                    ForEach(BuiltInNames.names, id: \.name) { item in
-                        (Text(item.name).font(.esy(13, .semibold)) + Text(" from " + item.heard.joined(separator: ", ")).font(.esy(13)).foregroundColor(Brand.inkTertiary))
+                    ForEach(items, id: \.1) { item in
+                        (Text(item.0).font(.esy(13, .semibold)) + Text(" " + item.1).font(.esy(13)).foregroundColor(Brand.inkTertiary))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .padding(.top, 10)
-            } label: {
-                Text("Show the list (\(BuiltInNames.names.count) names)").font(.esy(13, .medium)).frame(minHeight: 32)
             }
         }
     }

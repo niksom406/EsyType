@@ -13,6 +13,8 @@ enum Pref {
     static let cleanRepeatedPhrases = "cleanRepeatedPhrases"
     static let cleanPunctuation = "cleanPunctuation"
     static let cleanCapitalisation = "cleanCapitalisation"
+    static let cleanSpelling = "cleanSpelling" // Clean ▸ common misspellings (ADR-37)
+    static let suggestWords = "suggestWordsFromEdits" // ADR-37: offer a word you fix by hand for the dictionary
     static let historyDays = "historyDays" // 0 = forever, -1 = don't keep history
     static let saveSourceApp = "saveSourceApp"
     static let holdKey = "holdKey"
@@ -36,16 +38,16 @@ enum Pref {
 
     static var cleanupOptions: CleanupOptions {
         let d = UserDefaults.standard
-        if d.bool(forKey: verbatim) { return CleanupOptions(fillers: false, repeatedWords: false, repeatedPhrases: false, punctuation: false, capitalisation: false) }
+        if d.bool(forKey: verbatim) { return .none }
         return CleanupOptions(fillers: d.bool(forKey: removeFillers), repeatedWords: d.bool(forKey: cleanRepeatedWords),
                               repeatedPhrases: d.bool(forKey: cleanRepeatedPhrases), punctuation: d.bool(forKey: cleanPunctuation),
-                              capitalisation: d.bool(forKey: cleanCapitalisation))
+                              capitalisation: d.bool(forKey: cleanCapitalisation), spelling: d.bool(forKey: cleanSpelling))
     }
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             modelID: "", language: "", translate: false, verbatim: false, removeFillers: true,
-            cleanRepeatedWords: true, cleanRepeatedPhrases: true, cleanPunctuation: true, cleanCapitalisation: true,
+            cleanRepeatedWords: true, cleanRepeatedPhrases: true, cleanPunctuation: true, cleanCapitalisation: true, cleanSpelling: true, suggestWords: true,
             historyDays: 30, saveSourceApp: true, detectMeetings: true,
             holdKey: HoldKey.rightOption.rawValue, toggleShortcut: ToggleShortcut.controlOptionSpace.rawValue,
             doubleTap: true, typingWPM: 40.0, dictionaryHints: false, builtInNames: true, userName: "", meetingName: "", microphoneUID: "", startSound: false, stopSound: false, soundVolume: 0.5,

@@ -5,6 +5,8 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 ## [Unreleased]
 
 ### Added
+- 2026-12-01 (ADR-37): **EsyType learns words you fix.** Change a dictated word into a name or term (say “falcon” to “FALCON-9”) and the pill asks “Add “FALCON-9” to your dictionary?”. Not now keeps it under **Suggestions** on the Dictionary page. Everyday rewording is ignored. Switch it off on the Dictionary page.
+- 2026-12-01 (ADR-37): **Built-in word lists.** 28 more product names (MacBook, AirPods, Figma, Jira, MongoDB, Node.js…), **Fix common misspellings** in Style ▸ Clean (“definately”, “alot”, “seperate”…), and filler removal now also drops “you know”, “I mean” and “like” when set off by commas. The Dictionary page lists them.
 - 2026-11-26: every build gets its own **build number** (the build time, e.g. 0.1.0 (20261126.2144)), shown in the menu bar menu and Settings. `Scripts/install-app.sh` builds, quits the installed EsyType, moves the old app to the Trash and opens the new one.
 - 2026-11-26 (EsyMeet 11.5, ADR-35): **Meeting detected.** When Zoom, Teams, FaceTime, Slack, a browser or another call app starts using the microphone, a small prompt offers to transcribe it (Start / Not now). It never starts by itself; switch it off on the EsyMeet page.
 - 2026-11-26 (EsyMeet 11.4, ADR-34): **Past meetings.** EsyMeet saves each transcript (text only) as it grows. Past meetings has search, open, rename, delete, Copy, Copy for AI and Export as Text or Markdown to Downloads. Insights shows "Meetings transcribed"; Keep history and Delete All Data cover meetings.
@@ -21,6 +23,7 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 - 2026-11-26: **Google Calendar is listed as planned** in Settings ▸ Connections, with the AI-app cards hidden, until EsyType ships its own Google client. No more Choose Client File…; developers can still place a client file by hand (README).
 
 ### Fixed
+- 2026-12-01: Dictionary ▸ “Show the list” opens again: the arrow did nothing.
 - 2026-11-27 (release QA bug 1, ADR-36): dictating into **Chrome** types again instead of "Copied — press ⌘V" when Chrome's accessibility was asleep (a freshly opened Chrome, with no assistive app running). EsyType switches it on when you start recording there and off again when you leave Chrome. Undo Last Dictation (⌃⌘Z) works in Chrome too (2026-12-01).
 - 2026-11-26 (QA Connections H1): if the Google sign-in is gone without Disconnect (Keychain item deleted, or access denied), **sharing with AI apps turns off** and the shared events are deleted, at launch and when Connections opens. Before, the switches stayed on but greyed out and AI apps could still read events with details.
 - 2026-11-26 (QA Connections M2): AI apps get event times in **this Mac's time zone with its offset** (e.g. `2027-01-16T00:00:00+05:30`), so all-day events keep their date east of UTC.

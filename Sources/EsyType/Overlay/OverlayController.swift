@@ -5,7 +5,7 @@ import SwiftUI
 
 @MainActor @Observable
 final class OverlayModel {
-    enum Phase: Equatable { case listening, handsFree, transcribing, typed(into: String), copied, undone, error(String) }
+    enum Phase: Equatable { case listening, handsFree, transcribing, typed(into: String), copied, undone, error(String), suggest(String), added }
 
     var phase = Phase.listening
     var isVisible = false
@@ -18,6 +18,7 @@ final class OverlayModel {
     @ObservationIgnored var onUndo: () -> Void = {}
     @ObservationIgnored var onCopy: () -> Void = {}
     @ObservationIgnored var onOriginal: () -> Void = {}
+    @ObservationIgnored var onAdd: () -> Void = {}
     /// The typed text differs from what the speech engine heard, so "Use original" is offered.
     var hasOriginal = false
 }
@@ -94,10 +95,24 @@ final class OverlayController {
         show()
         hiding = Task { [weak self] in
             // "Typed into …" keeps its Undo button for 60 s, as in the Windows design; a new dictation replaces it.
-            let seconds: Double = if case .typed = phase { 60 } else if phase == .copied { 1.6 } else { 2.4 }
+            let seconds: Double = switch phase {
+            case .typed: 60
+            case .suggest: 10
+            case .copied: 1.6
+            default: 2.4
+            }
             try? await Task.sleep(for: .seconds(seconds))
             if !Task.isCancelled { self?.hide() }
         }
+    }
+
+    /// Offers a word you fixed for the dictionary (ADR-37): Add, or ✕ to keep it in Suggestions.
+    func suggest(_ wanted: String, add: @escaping () -> Void) {
+        model.onAdd = { [weak self] in
+            add()
+            self?.finish(.added)
+        }
+        finish(.suggest(wanted))
     }
 
     // MARK: Preview
@@ -176,6 +191,8 @@ final class OverlayController {
         case .transcribing: "Transcribing"
         case .typed(let app): "Typed into \(app)"
         case .undone: "Dictation undone"
+        case .suggest(let wanted): "Add \(wanted) to your dictionary? Add button, or dismiss to keep it in Suggestions."
+        case .added: "Added to your dictionary"
         case .copied: "Copied to clipboard. Press Command V to paste."
         case .error(let message): message
         }

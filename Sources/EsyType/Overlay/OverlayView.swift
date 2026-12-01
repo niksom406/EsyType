@@ -73,6 +73,12 @@ struct OverlayView: View {
             .fixedSize()
         case .undone:
             Text("Dictation undone")
+        case .suggest(let wanted):
+            Text("Add “\(wanted)” to your dictionary?").lineLimit(1)
+            CapsuleButton(title: "Add", prominent: true, action: model.onAdd).fixedSize()
+                .accessibilityHint("Adds the word you fixed, so it’s spelled your way next time")
+        case .added:
+            Text("Added to your dictionary")
         case .copied:
             Text("Copied. Press ⌘V to paste")
         case .error(let message):
@@ -86,7 +92,8 @@ struct OverlayView: View {
         switch model.phase {
         case .listening, .handsFree: Brand.recording
         case .transcribing: Brand.inkSecondary
-        case .typed, .undone: Brand.success
+        case .typed, .undone, .added: Brand.success
+        case .suggest: Brand.accent
         case .copied, .error: Brand.warning
         }
     }
@@ -95,7 +102,8 @@ struct OverlayView: View {
         switch model.phase {
         case .listening, .handsFree, .transcribing: "Cancel dictation"
         case .copied, .error: "Dismiss"
-        case .undone: nil
+        case .undone, .added: nil
+        case .suggest: "Not now"
         case .typed: "Dismiss"
         }
     }

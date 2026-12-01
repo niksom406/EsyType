@@ -57,6 +57,7 @@ enum TextInserter {
 
     /// The last text EsyType typed, in memory only: where it went and what it replaced. Never saved to disk.
     struct Insertion {
+        let id = UUID()
         let app: pid_t
         let element: AXUIElement
         let location: Int // UTF-16, as Accessibility counts
@@ -120,6 +121,13 @@ enum TextInserter {
             usleep(10_000)
         }
         return check()
+    }
+
+    /// The text of the field `insertion` went into, while it is still the last dictation and its app is in front
+    /// (memory only: for spotting a word you fix, ADR-37).
+    static func fieldText(_ insertion: Insertion) -> String? {
+        guard last?.id == insertion.id, NSWorkspace.shared.frontmostApplication?.processIdentifier == insertion.app else { return nil }
+        return value(insertion.element)
     }
 
     private static func done() -> UndoResult {

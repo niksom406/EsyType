@@ -7,18 +7,20 @@ public struct CleanupOptions: Equatable, Sendable {
     public var repeatedPhrases = true
     public var punctuation = true
     public var capitalisation = true
+    public var spelling = true
 
     public init(fillers: Bool = true, repeatedWords: Bool = true, repeatedPhrases: Bool = true,
-                punctuation: Bool = true, capitalisation: Bool = true) {
+                punctuation: Bool = true, capitalisation: Bool = true, spelling: Bool = true) {
         self.fillers = fillers
         self.repeatedWords = repeatedWords
         self.repeatedPhrases = repeatedPhrases
         self.punctuation = punctuation
         self.capitalisation = capitalisation
+        self.spelling = spelling
     }
 
     public static let none = CleanupOptions(fillers: false, repeatedWords: false, repeatedPhrases: false,
-                                            punctuation: false, capitalisation: false)
+                                            punctuation: false, capitalisation: false, spelling: false)
 }
 
 /// Deterministic tidy-up of Whisper output: rules only, no model. Removes noise and fixes layout; never rewords.
@@ -37,6 +39,7 @@ public enum TextCleanup {
         if options.fillers, english { result = removeFillers(result) }
         if english, options.repeatedWords { result = removeRepeats(result, words: true, phrases: false) }
         if english, options.repeatedPhrases { result = removeRepeats(result, words: false, phrases: true) } // after words: "I I think, I think we"
+        if english, options.spelling { result = CommonMisspellings.fix(result) }
         if spoken != text || result != masked { result = closeGaps(result) } // removals leave gaps, even with punctuation rules off
         if options.punctuation { result = fixPunctuation(result) }
         if options.capitalisation { result = capitalise(result.trimmingCharacters(in: .whitespacesAndNewlines), english: english) }
@@ -112,9 +115,11 @@ public enum TextCleanup {
 
     /// um, umm, uh, uhh, erm as whole words (not "uh-oh", "uh huh", a quoted "um" or the initials UM and ERM), with the
     /// commas that set them off. "hmm" only where it stands alone: at the start of a sentence or after a comma.
+    /// "you know", "I mean" and "like" only as an aside: followed by a comma, and after a comma or at a sentence start
+    /// ("It was, you know, hard" but not "if you know, tell me" or "I like, say, tea").
     static func removeFillers(_ text: String) -> String {
         var result = text
-        let pattern = "(?i)(?<![\\p{L}\\p{M}\\p{N}'’-])(?:u+m+|u+h+|e+r+m+|h+m+)(?![\\p{L}\\p{M}\\p{N}'’-])(?!\\s+(?:oh|huh|uh)\\b)"
+        let pattern = "(?i)(?<![\\p{L}\\p{M}\\p{N}'’-])(?:u+m+|u+h+|e+r+m+|h+m+|(?:you\\s+know|i\\s+mean|like)(?=\\s*,))(?![\\p{L}\\p{M}\\p{N}'’-])(?!\\s+(?:oh|huh|uh)\\b)"
         for range in matches(pattern, in: text).reversed() { // from the end, so earlier positions stay right
             let source = result as NSString
             let filler = source.substring(with: range)
@@ -127,7 +132,9 @@ public enum TextCleanup {
             if comma { head.removeLast() }
             let opensQuote = head.last == "\"" && head.dropLast().last?.isWhitespace != false
             let starts = !comma && (opensQuote || head.last.map { ".!?।:;\n“(".contains($0) } ?? true)
-            if filler.first!.isUppercase, !starts { continue } // a name
+            let aside = ["you", "i ", "like"].contains { plain(filler).hasPrefix($0) }
+            if aside, !starts, !comma { continue } // "if you know, tell me"
+            if filler.first!.isUppercase, !starts, !plain(filler).hasPrefix("i ") { continue } // a name; "I mean" always starts with a capital
             if plain(filler).hasPrefix("h"), !starts, !comma { continue } // "I hmm think so" could be meant
             var tail = after[...]
             func skipSpaces() { while let first = tail.first, " \t\u{00A0}".contains(first) { tail.removeFirst() } }

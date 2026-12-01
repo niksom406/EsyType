@@ -42,6 +42,8 @@ final class DictationController {
     private(set) var lastTranscript: String?
     /// What the speech engine heard for the last typed dictation, for "Use original" (memory only).
     private var original: (text: String, app: pid_t, saved: Task<Int64?, Never>?)?
+    /// Watches the field after typing for a word you fix by hand (ADR-37).
+    private var learning: Task<Void, Never>?
     /// Stages and timings only. Never the transcript or audio (CLAUDE.md).
     private static let log = Logger(subsystem: "co.uk.esyai.esytype", category: "dictation")
 
@@ -306,6 +308,7 @@ final class DictationController {
                 Self.log.notice("Dictation \(outcome == .inserted ? "inserted" : "copied to the clipboard", privacy: .public)")
                 if outcome == .inserted, let target, heard != expanded { original = (heard, target, saved) }
                 overlay.finish(outcome == .inserted ? .typed(into: appName) : .copied, hasOriginal: original != nil)
+                if outcome == .inserted { watchForCorrection() }
                 // Awaited, so quitting right after a dictation can't lose its History entry.
                 if outcome == .inserted { await history.markInserted(saved) } else { _ = await saved?.value }
             } catch where !Task.isCancelled {
@@ -314,6 +317,42 @@ final class DictationController {
                 finish(.error(error.localizedDescription))
             } catch {} // Esc: the result is dropped
         }
+    }
+
+    /// Watches the field EsyType just typed into for up to 45 s. Once you stop typing for 3 s, or leave the app, a
+    /// dictated word you swapped for a name or term is kept as a suggestion and offered in the pill. The field's text
+    /// stays in memory, is never logged and is dropped when the watch ends.
+    private func watchForCorrection() {
+        learning?.cancel()
+        guard UserDefaults.standard.bool(forKey: Pref.suggestWords), let insertion = TextInserter.last,
+              let before = TextInserter.fieldText(insertion) else { return }
+        learning = Task { [weak self] in
+            var latest = before, quiet = 0
+            for _ in 0..<45 {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                let now = TextInserter.fieldText(insertion) // nil once you leave the app, dictate again or undo
+                if let now, now != latest { latest = now; quiet = 0; continue }
+                quiet += 1
+                guard now == nil || quiet >= 3 else { continue }
+                if latest != before, let fix = CorrectionFinder.find(typed: insertion.typed, location: insertion.location, before: before,
+                                                                     now: latest, isKnownWord: Self.isKnownWord) {
+                    self?.suggest(heard: fix.heard, wanted: fix.wanted)
+                    return
+                }
+                if now == nil { return }
+            }
+        }
+    }
+
+    private static func isKnownWord(_ word: String) -> Bool {
+        NSSpellChecker.shared.checkSpelling(of: word, startingAt: 0).location == NSNotFound
+    }
+
+    private func suggest(heard: String, wanted: String) {
+        guard machine.state == .idle, let id = dictionary.suggest(heard: heard, wanted: wanted) else { return }
+        Self.log.notice("Offered a word you fixed for the dictionary") // never the words
+        overlay.suggest(wanted) { [weak self] in self?.dictionary.accept(id) }
     }
 
     /// EsyMeet: one meeting piece with the dictation model, Text Cleanup and the dictionary (no Style, snippets,
