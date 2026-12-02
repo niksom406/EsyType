@@ -58,7 +58,7 @@ struct OnboardingView: View {
             }
         case .microphone:
             StepLayout(title: "Your microphone.",
-                       message: "EsyType listens only while you’re dictating: while you hold your shortcut, or between pressing it to start and stop. Your voice is turned into text on this Mac and is never uploaded.",
+                       message: "EsyType listens only while you’re dictating (while you hold your shortcut, or between pressing it to start and stop) or transcribing a meeting you started in EsyMeet. Your voice is turned into text on this Mac and is never uploaded.",
                        back: back) {
                 PermissionRow(title: "Microphone", detail: "Needed to hear you", granted: permissions.microphone == .allowed,
                               action: { Task { await permissions.requestMicrophone() } }).esyCard()

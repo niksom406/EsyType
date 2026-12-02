@@ -8,9 +8,11 @@ public struct MeetingLine: Codable, Identifiable, Equatable, Sendable {
     public let start: Double
     public let end: Double
     public let text: String
+    /// Loudness every 20 ms (MeetingEcho.levels), for the echo check. In memory only: never saved.
+    public var levels: [Float] = []
 
-    public init(track: MeetingTrack, start: Double, end: Double, text: String) {
-        (self.track, self.start, self.end, self.text) = (track, start, end, text)
+    public init(track: MeetingTrack, start: Double, end: Double, text: String, levels: [Float] = []) {
+        (self.track, self.start, self.end, self.text, self.levels) = (track, start, end, text, levels)
     }
 
     private enum CodingKeys: String, CodingKey { case track, start, end, text }

@@ -62,8 +62,8 @@ struct EsyMeetPage: View {
                 }
             }
             HStack(spacing: 28) {
-                meter("You", meeting.you)
-                meter("Others", meeting.recordsOthers ? meeting.others : LevelHistory(count: 32))
+                MeetingMeter(meeting: meeting, track: .you)
+                MeetingMeter(meeting: meeting, track: .others)
             }
             Text("Tell everyone you’re transcribing: getting their consent is up to you.")
                 .font(.esy(12.5)).foregroundStyle(Brand.inkTertiary)
@@ -77,16 +77,6 @@ struct EsyMeetPage: View {
             }
         }
         .esyCard()
-    }
-
-    private func meter(_ title: String, _ levels: LevelHistory) -> some View {
-        HStack(spacing: 10) {
-            Text(title).font(.esy(13, .semibold)).frame(width: 52, alignment: .leading)
-            LevelBars(levels: levels.values, barWidth: 3, spacing: 2, height: 22)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title) level")
-        .accessibilityValue(meeting.state == .recording ? "\(Int((levels.values.last ?? 0) * 100)) percent" : "off")
     }
 
     private var transcript: some View {
@@ -198,5 +188,23 @@ struct EsyMeetPage: View {
             return "No sound from the Mac yet. If the meeting is playing, allow EsyType in System Settings ▸ Privacy & Security ▸ Screen & System Audio Recording."
         }
         return nil
+    }
+}
+
+/// Its own view so a level change redraws the meter only, not the whole page (QA H2).
+private struct MeetingMeter: View {
+    let meeting: MeetingModel
+    let track: MeetingTrack
+
+    var body: some View {
+        let title = track == .you ? "You" : "Others"
+        let levels = track == .you ? meeting.you : meeting.recordsOthers ? meeting.others : LevelHistory(count: 32)
+        HStack(spacing: 10) {
+            Text(title).font(.esy(13, .semibold)).frame(width: 52, alignment: .leading)
+            LevelBars(levels: levels.values, barWidth: 3, spacing: 2, height: 22)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title) level")
+        .accessibilityValue(meeting.state == .recording ? "\(Int((levels.values.last ?? 0) * 100)) percent" : "off")
     }
 }

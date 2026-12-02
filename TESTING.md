@@ -582,3 +582,34 @@ Real app `build/EsyType.app` 0.1.0 (20261201.2129), isolated data, TextEdit, loo
 | Log | no test words in the system log; settings unchanged after the test |
 
 **Not checked:** a human voice; Chrome or other apps for the edit watch (only TextEdit); Zoom, Teams or FaceTime for the meeting prompt; the Style switch for misspellings in the app (unit tests only).
+
+## Dictionary hints for product names, 2026-12-02
+
+Simulated (system voices via `say`, 9 clips, Small Q8, English pinned; the probe test was temporary and not kept).
+
+| Prompt hint | “ChatGPT” right | “Grok” right |
+|---|---|---|
+| none (default) | 0/9 | 0/9 |
+| “Chatgpt.” (your entry as typed) | 0/9 (“Chatgpt”) | 0/9 |
+| “ChatGPT, Grok, OpenRouter.” | 8/9 | 9/9 |
+
+Built-in names now also map “chagypity”, “chagipity”, “chat gippity”, “grock”, “groc”, “openrouter” (unit test). Unverified with a human voice.
+
+## EsyMeet QA fixes H1, H2, M5 (ADR-38), 2026-12-02
+
+Unit (Simulated): `MeetingEchoSoundTests`: an echo 60 ms later, 20 dB quieter, with noise, matches; talking at the same time doesn't match; the same loudness after Others has finished doesn't match; a line with no loudness scores 0. All unit tests: 174 passed.
+
+Real device (M4, macOS 26.5.2, build 0.1.0 (20261202.1956), isolated data, Small Q8). Speech from `say` (Simulated audio).
+
+| Check | Result |
+|---|---|
+| H1 repro: loopback mic "You track test. The blue project is due on Friday.", speakers 1 s later "Others track test. The orange project is due on Monday." | PASS: both lines kept, sound match 0.17, no "repeated line" notice |
+| Others asks "Is the blue project due on Friday?", then You (loopback) "Yes, the blue project is due on Friday." | PASS: both kept, sound match 0.00 |
+| Real echo: built-in microphone, three sentences on the speakers (volume 88 %) | PASS: 3 Others lines; both "You" pieces holding the echo left out (sound match 0.71, 0.68). Room speech in between was kept, as it should be |
+| H2: CPU while recording, window on screen, nothing playing | 1.4–1.7 % (was 17–19 %) |
+| H2: CPU after a sound played, then silence, window on screen | 1.9–2.2 % over 30 s (was 47–58 %) |
+| H2: CPU while a sound plays on and off for 24 s (Others meter moving) | 7–11 % |
+| After Stop | 0.5–0.8 % |
+| M5: new text in the built app's Info.plist, Settings ▸ Permissions and onboarding | PASS (read from the built bundle). The macOS prompt itself wasn't shown again |
+
+Not checked: a human voice, a real call, headphones, other rooms or speaker volumes for the 0.5 threshold.

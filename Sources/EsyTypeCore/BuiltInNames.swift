@@ -5,7 +5,8 @@ import Foundation
 /// (Claude, Notion, Python, Excel, Gemini) are left out on purpose: add them to your dictionary if you want them.
 public enum BuiltInNames {
     public static let names: [(name: String, heard: [String])] = [
-        ("ChatGPT", ["chat gpt", "chatgpt", "chat g p t", "chat gbt", "chat g b t"]),
+        ("ChatGPT", ["chat gpt", "chatgpt", "chat g p t", "chat gbt", "chat g b t",
+                     "chagypity", "chagipity", "chat gippity", "chatgippity"]), // run together, Whisper spells it out
         ("OpenAI", ["openai", "open ai"]),
         ("PostgreSQL", ["postgresql", "postgres ql", "postgre sql", "postgres q l"]),
         ("Supabase", ["superbase", "supa base", "super base"]),
@@ -62,6 +63,8 @@ public enum BuiltInNames {
         ("ElevenLabs", ["elevenlabs", "eleven labs"]),
         ("Microsoft Teams", ["microsoft teams", "ms teams"]),
         ("Google Meet", ["google meet"]),
+        ("Grok", ["grock", "groc"]),
+        ("OpenRouter", ["openrouter"]),
     ]
 
     static let rules: [(key: String, replacement: String)] =

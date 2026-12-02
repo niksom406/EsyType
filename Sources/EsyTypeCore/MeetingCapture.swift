@@ -6,7 +6,8 @@ import os
 /// plays, except EsyType). Audio stays in memory; finished pieces go to `onPiece` on an audio thread (ADR-31).
 public final class MeetingCapture: @unchecked Sendable {
     public var onPiece: @Sendable (MeetingPiece) -> Void = { _ in }
-    /// Each chunk's RMS, for the level meters (audio thread).
+    /// The level meters' value (0–1, LevelMeter): the loudest chunk of each 0.1 s, so the screen redraws at most
+    /// 10 times a second per track, not for every chunk (QA H2). Audio thread.
     public var onLevel: @Sendable (MeetingTrack, Float) -> Void = { _, _ in }
     /// Set before `start()`: the microphone's Core Audio UID, "" for the system default.
     public var microphoneUID = ""
@@ -22,7 +23,11 @@ public final class MeetingCapture: @unchecked Sendable {
     private let mic = AudioRecorder()
     private var system: SystemAudioCapture?
     private var timer: DispatchSourceTimer?
-    private struct Tracks { var origin: UInt64 = 0; var you = MeetingTimeline(track: .you); var others = MeetingTimeline(track: .others) }
+    private struct Tracks {
+        var origin: UInt64 = 0
+        var you = MeetingTimeline(track: .you), others = MeetingTimeline(track: .others)
+        var loudest: [MeetingTrack: Float] = [:], sent: [MeetingTrack: Double] = [:]
+    }
     private let tracks = OSAllocatedUnfairLock(initialState: Tracks())
 
     public init() {}
@@ -65,11 +70,16 @@ public final class MeetingCapture: @unchecked Sendable {
     }
 
     private func add(_ chunk: [Float], at host: UInt64, to track: MeetingTrack) {
-        onLevel(track, AudioRecorder.rms(chunk))
-        let pieces = tracks.withLock { tracks in
+        let rms = AudioRecorder.rms(chunk)
+        let (pieces, level) = tracks.withLock { tracks in
             let time = Self.seconds(from: tracks.origin, to: host == 0 ? mach_absolute_time() : host)
-            return track == .you ? tracks.you.add(chunk, at: time) : tracks.others.add(chunk, at: time)
+            let loudest = max(tracks.loudest[track] ?? 0, rms)
+            var level: Float?
+            if time - (tracks.sent[track] ?? -1) >= 0.1 { (level, tracks.sent[track], tracks.loudest[track]) = (loudest, time, 0) }
+            else { tracks.loudest[track] = loudest }
+            return (track == .you ? tracks.you.add(chunk, at: time) : tracks.others.add(chunk, at: time), level)
         }
+        if let level { onLevel(track, LevelMeter.normalized(rms: level)) }
         pieces.forEach(onPiece)
     }
 

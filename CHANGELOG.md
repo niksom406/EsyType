@@ -4,7 +4,13 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+### Fixed
+- 2026-12-02 (EsyMeet QA H1, ADR-38): EsyMeet no longer deletes your own lines as "echoes" when you use the same words as the other side. A line is left out only when its words match **and** the microphone's loudness followed the speakers'. That rules out headphones, a virtual microphone and a reply that repeats the question.
+- 2026-12-02 (EsyMeet QA H2): EsyMeet used about 50% CPU for a whole meeting once the Mac had played any sound. The level meters now redraw at most 10 times a second, only themselves, and not at all during silence. Measured: 2% while silent, 7–11% while the meter moves.
+- 2026-12-02 (EsyMeet QA M5): the microphone prompt, Settings ▸ Permissions and onboarding now say EsyType also listens while transcribing a meeting you started, not only while dictating.
+
 ### Added
+- 2026-12-02: built-in names also catch **Grok** (“grock”), **OpenRouter** and ChatGPT said quickly (“chagipity”, “chat gippity”). Measured: hinting the correctly capitalised word fixes these far more often than a typed misspelling, so the hint switch on the Dictionary page matters for words like these.
 - 2026-12-01 (ADR-37): **EsyType learns words you fix.** Change a dictated word into a name or term (say “falcon” to “FALCON-9”) and the pill asks “Add “FALCON-9” to your dictionary?”. Not now keeps it under **Suggestions** on the Dictionary page. Everyday rewording is ignored. Switch it off on the Dictionary page.
 - 2026-12-01 (ADR-37): **Built-in word lists.** 28 more product names (MacBook, AirPods, Figma, Jira, MongoDB, Node.js…), **Fix common misspellings** in Style ▸ Clean (“definately”, “alot”, “seperate”…), and filler removal now also drops “you know”, “I mean” and “like” when set off by commas. The Dictionary page lists them.
 - 2026-11-26: every build gets its own **build number** (the build time, e.g. 0.1.0 (20261126.2144)), shown in the menu bar menu and Settings. `Scripts/install-app.sh` builds, quits the installed EsyType, moves the old app to the Trash and opens the new one.

@@ -351,7 +351,7 @@ struct PermissionsTab: View {
 
     var body: some View {
         SettingsCard {
-            PermissionRow(title: "Microphone", detail: "Hears you only while you’re dictating",
+            PermissionRow(title: "Microphone", detail: "Hears you only while you dictate or transcribe a meeting",
                           granted: permissions.microphone == .allowed,
                           action: { Task { await permissions.requestMicrophone() } })
                 .padding(.vertical, 14)

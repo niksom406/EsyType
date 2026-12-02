@@ -64,7 +64,8 @@ final class MeetingModel {
                     let text = try await self.transcribe(piece.samples)
                     Self.log.notice("Piece transcribed: \(piece.track.rawValue, privacy: .public), \(piece.samples.count / 16_000) s, \(text.isEmpty ? "no words" : "text", privacy: .public)")
                     let start = offset + piece.start
-                    if !text.isEmpty { self.insert(MeetingLine(track: piece.track, start: start, end: start + Double(piece.samples.count) / 16_000, text: text)) }
+                    if !text.isEmpty { self.insert(MeetingLine(track: piece.track, start: start, end: start + Double(piece.samples.count) / 16_000,
+                                                                text: text, levels: MeetingEcho.levels(piece.samples))) }
                 } catch {
                     Self.log.error("Meeting piece failed: \(error.localizedDescription, privacy: .public)")
                     self.problem = error.localizedDescription
@@ -108,8 +109,8 @@ final class MeetingModel {
             pieces.yield((piece, offset)) // right away, so the last pieces are queued before shutDown closes the queue
             Task { @MainActor [weak self] in self?.waiting += 1 } // may land after the worker's -1; the total is right
         }
-        capture.onLevel = { track, rms in
-            Task { @MainActor [weak self] in self?.level(LevelMeter.normalized(rms: rms), track) }
+        capture.onLevel = { track, level in
+            Task { @MainActor [weak self] in self?.level(level, track) }
         }
         do { try capture.start() } catch {
             Self.log.error("Meeting didn't start: \(error.localizedDescription, privacy: .public)")
@@ -208,6 +209,7 @@ final class MeetingModel {
 
     private func level(_ value: Float, _ track: MeetingTrack) {
         guard state == .recording else { return }
+        if value == 0, (track == .you ? you : others).values.allSatisfy({ $0 == 0 }) { return } // nothing would change on screen
         if track == .you { you.append(value) } else { others.append(value); if value > 0 { othersHeard = true } }
     }
 
@@ -225,8 +227,12 @@ final class MeetingModel {
     }
 
     /// Compared with everything "Others" said from 1 s before to 1 s after the line, as pieces are cut separately.
+    /// Same words aren't enough: the microphone must also have heard the speakers (ADR-38).
     private func isEcho(_ you: MeetingLine) -> Bool {
         let others = lines.filter { $0.track == .others && $0.start < you.end + 1 && you.start < $0.end + 1 }
-        return !others.isEmpty && MeetingEcho.isEcho(you.text, of: others.map(\.text).joined(separator: " "))
+        guard !others.isEmpty, MeetingEcho.isEcho(you.text, of: others.map(\.text).joined(separator: " ")) else { return false }
+        let match = MeetingEcho.soundMatch(you, others)
+        Self.log.notice("Same words as Others, sound match \(match, format: .fixed(precision: 2), privacy: .public)")
+        return match >= MeetingEcho.heard
     }
 }

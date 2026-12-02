@@ -417,6 +417,14 @@ System SQLite, WAL, files `0600`, columns id, created_at, text, language, durati
 - **Downsides:** the field's text is read in memory for up to 45 s after each dictation (never logged; only the suggested words are saved, in dictionary.json like any entry). A suggestion is exported with the dictionary while it waits (switched off). An edit above the dictation, or text added after a fix at the very end, gives no suggestion. "It was, you know, hard" keeps a comma ("It was, hard"), as fillers already did. Spell-checker answers depend on the Mac's language settings. Windows has none of this yet.
 - **Migration:** none: suggestions are ordinary entries; delete them to undo.
 
+### ADR-38: Echo check by sound as well as words (EsyMeet QA H1, 2026-12-02)
+
+- **Problem:** ADR-33 left out a "You" line when 70 % of its words were said by "Others" within ±1 s. It ran even when the microphone can't hear the speakers (headphones, a virtual microphone), so a reply using the other side's words was deleted and the page wrongly blamed the speakers (QA H1).
+- **Options:** (1) a stricter word rule: an echo and a reply that repeats the question have the same words, so no word rule tells them apart; (2) compare speech start times: the built-in microphone's room noise often starts the "You" piece early, so the start is unreliable; (3) skip the check for headphones or virtual microphones: device types don't say what the microphone hears (speakers plus a USB microphone); (4) compare the sound: an echo's loudness rises and falls with "Others" a few ms later.
+- **Choice:** (4) on top of the word rule. Each new line keeps its loudness every 20 ms (`MeetingEcho.levels`, in memory only, never saved). `MeetingEcho.soundMatch` takes the best correlation of the step-to-step loudness changes of "You" and "Others" between 0.1 s earlier and 0.3 s later. Changes, not levels, so two people talking at once don't match just because both are loud. A line is an echo when the words match and the sound match is at least 0.5. Only the number is logged. Measured on the M4: real echoes (built-in microphone, speakers at 88 %) 0.68 and 0.71; the H1 repro 0.17; a repeated reply 0.00.
+- **Downsides:** a line saved before relaunch has no loudness, so it's never treated as an echo. Two synthetic voices saying the same sentence at the same moment on separate devices would match (never seen with people). In a loud room, an echo mixed with room speech scores lower and may be kept. That shows a repeated line, which is safer than losing one. The threshold comes from one Mac and one room.
+- **Migration:** none: `levels` isn't part of the saved JSON.
+
 ### ADR-9: Optional LLM refinement deferred to Phase 8
 
 - Candidates (to be researched then): llama.cpp with a small instruct model (1–4B, GGUF). This would be a second runtime and a large download, so it's kept out of the MVP. The original transcript is always kept.
