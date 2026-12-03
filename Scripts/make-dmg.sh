@@ -14,4 +14,4 @@ rm -f "$DMG"
 hdiutil create -volname "EsyType $VERSION" -srcfolder "$STAGE" -format UDZO -quiet "$DMG"
 rm -rf "$STAGE"
 hdiutil verify -quiet "$DMG"
-shasum -a 256 "$DMG" | tee "$DMG.sha256"
+(cd build && shasum -a 256 "${DMG:t}") | tee "$DMG.sha256" # bare file name, so `shasum -c` works next to the download

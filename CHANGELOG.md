@@ -5,6 +5,7 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 ## [Unreleased]
 
 ### Fixed
+- 2026-12-03: the release `.sha256` file names just the .dmg (it said `build/EsyType-<version>.dmg`), so `shasum -a 256 -c` works next to the download. Takes effect from the next release.
 - 2026-12-03 (0.1.3): lowering **Pill and prompt glass** now makes the recording pill lighter: its background blur fades too below 70%. Before, only the dark tint on top of the blur changed, so the pill looked the same.
 - 2026-12-02 (EsyMeet QA H1, ADR-38): EsyMeet no longer deletes your own lines as "echoes" when you use the same words as the other side. A line is left out only when its words match **and** the microphone's loudness followed the speakers'. That rules out headphones, a virtual microphone and a reply that repeats the question.
 - 2026-12-02 (EsyMeet QA H2): EsyMeet used about 50% CPU for a whole meeting once the Mac had played any sound. The level meters now redraw at most 10 times a second, only themselves, and not at all during silence. Measured: 2% while silent, 7–11% while the meter moves.

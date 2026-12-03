@@ -632,3 +632,9 @@ Not checked: a human voice, a real call, headphones, other rooms or speaker volu
   - Not tested: pop-up menus (Push to talk key, Hands-free shortcut, Microphone, Warn after, Maximum length, Model, Language, Keep history): Accessibility can read them but couldn't open them here. The esyai.co.uk link wasn't opened. Confirming Remove / Clear / Delete was deliberately not done (it deletes real data).
 - **Pill and prompt glass (2026-12-03, 0.1.2 (20261203.0013)):** Real device, through Accessibility: the slider starts at 0.7 ("70% · recommended"); three steps down saved 0.52 and showed Use recommended and the bright-window note; it stops at 1.0; Use recommended saved 0.7 and hid the button; settings restored to the backup. Simulated: snapshots at 70% (light, dark) and 45% (`Documentation/screenshots/settings-2026-12-02/general-glass-45-light.png`) show the preview change. Unverified: the real pill and meeting prompt on screen at other values (no Screen Recording permission for captures here).
 - **0.1.3 (20261203.0022):** pill blur fades with the glass setting below 70%. Real device, owner's check 2026-12-03: the pill is visibly lighter at a low setting while holding push to talk.
+
+## GitHub release install test (0.1.3), 2026-12-03
+
+- **BLOCKED:** clean first-run walkthrough (no clean macOS account on this Mac). Release file checks only, Real device, on the DMG downloaded from GitHub: [GITHUB_INSTALL_TEST_2026-12-03.md](Documentation/GITHUB_INSTALL_TEST_2026-12-03.md).
+- PASS: version, size, SHA-256, DMG integrity and layout, universal (x86_64 arm64), min macOS 14. Gatekeeper rejects the self-signed app, as the README's Open Anyway steps expect.
+- FAIL (minor, fixed for the next release): the published `.sha256` file names `build/EsyType-0.1.3.dmg`, so `shasum -c` can't find the file. `Scripts/make-dmg.sh` now writes the bare file name.
