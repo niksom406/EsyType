@@ -18,28 +18,9 @@ final class SettingsPresenter {
 /// The Settings panel: a sidebar of sections on the left, the chosen section on the right as large cards of rows.
 struct SettingsView: View {
     enum Pane: String, CaseIterable, Identifiable {
-        case general, shortcuts, recording, speech, models, privacy, connections, permissions, about
+        case general, shortcuts, recording, speech, models, meetings, privacy, connections, permissions, about
         var id: Self { self }
-        var title: String {
-            switch self {
-            case .privacy: "History & Privacy"
-            case .connections: "Connections"
-            default: rawValue.capitalized
-            }
-        }
-        var symbol: String {
-            switch self {
-            case .general: "slider.horizontal.3"
-            case .shortcuts: "keyboard"
-            case .recording: "mic"
-            case .speech: "waveform"
-            case .models: "cpu"
-            case .privacy: "lock.shield"
-            case .connections: "link"
-            case .permissions: "checkmark.shield"
-            case .about: "info.circle"
-            }
-        }
+        var title: String { self == .privacy ? "History & Privacy" : rawValue.capitalized }
     }
 
     let permissions: Permissions
@@ -77,6 +58,7 @@ struct SettingsView: View {
         case .recording: RecordingTab()
         case .speech: SpeechTab(models: models)
         case .models: ModelsView(models: models)
+        case .meetings: MeetingsTab()
         case .privacy: PrivacyTab(history: history, deleteAllData: deleteAllData)
         case .connections: ConnectionsPane(calendar: calendar)
         case .permissions: PermissionsTab(permissions: permissions)
@@ -92,12 +74,11 @@ struct SettingsView: View {
             Eyebrow("EsyType").padding(.horizontal, 12).padding(.bottom, 8)
             row(.about)
             Spacer()
-            HStack(spacing: 8) {
-                Text("EsyType \(AboutTab.version)").font(.esy(12)).foregroundStyle(Brand.inkTertiary)
-                Spacer()
-                Image(systemName: "lock.fill").font(.system(size: 13)).foregroundStyle(Brand.inkTertiary)
-                    .help("Speech is recognised on this Mac").accessibilityLabel("Speech is recognised on this Mac")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("EsyType \(AboutTab.release)")
+                Label("On this Mac", systemImage: "lock.fill").help("Speech is recognised on this Mac")
             }
+            .font(.esy(12)).foregroundStyle(Brand.inkTertiary)
             .padding(.horizontal, 12)
         }
         .padding(.top, 24).padding(.horizontal, 12).padding(.bottom, 16)
@@ -114,14 +95,10 @@ struct SettingsView: View {
     private func row(_ item: Pane) -> some View {
         let on = pane == item
         return Button { pane = item } label: {
-            HStack(spacing: 12) {
-                Image(systemName: item.symbol).font(.system(size: 15)).frame(width: 18)
-                    .foregroundStyle(on ? Brand.accentInk : Brand.inkSecondary)
-                Text(item.title).font(.esy(14, on ? .semibold : .regular)).foregroundStyle(on ? Brand.ink : Brand.inkSecondary)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 12).frame(height: 38)
-            .background(on ? Brand.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 10))
+            Text(item.title).font(.esy(14, on ? .semibold : .regular)).foregroundStyle(on ? .white : Brand.inkSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14).frame(height: 38)
+                .background(on ? Brand.accent : .clear, in: RoundedRectangle(cornerRadius: 10))
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
@@ -138,6 +115,7 @@ struct SettingsCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             if let title { Eyebrow(title).padding(.leading, 4) }
             VStack(alignment: .leading, spacing: 0) { content }
+                .frame(maxWidth: .infinity, alignment: .leading) // every card is full width, text-only ones too
                 .padding(.horizontal, 22).padding(.vertical, 4)
                 .esyGlassCard(cornerRadius: 20, padded: false)
         }
@@ -188,19 +166,40 @@ private struct GeneralTab: View {
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @AppStorage(Pref.userName) private var userName = ""
-    @AppStorage(Pref.meetingName) private var meetingName = ""
     @AppStorage(Pref.typingWPM) private var typingWPM = 40.0
+    @AppStorage(Pref.overlayGlass) private var glass = Pref.overlayGlassRecommended
 
     var body: some View {
-        SettingsCard {
-            SettingRow(title: "Theme", detail: "Follow Mac switches with your Mac’s light and dark mode.") {
-                Picker("Theme", selection: $appearance) {
-                    ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+        SettingsCard(title: "Appearance") {
+            VStack(alignment: .leading, spacing: 12) {
+                Segmented(selection: $appearance, options: Appearance.allCases.map { ($0, $0.title) })
+                    .accessibilityElement(children: .contain).accessibilityLabel("Appearance")
+                Text("Follow Mac switches with your Mac’s light and dark mode.")
+                    .font(.esy(12.5)).foregroundStyle(Brand.inkSecondary)
+                RowDivider().padding(.vertical, 4)
+                HStack {
+                    Text("Pill and prompt glass").font(.esy(14, .semibold))
+                    Spacer()
+                    let percent = Int((glass * 100).rounded())
+                    Text(percent == 70 ? "70% · recommended" : "\(percent)%").font(.esy(13)).monospacedDigit()
+                        .foregroundStyle(Brand.inkSecondary).accessibilityHidden(true)
+                    if percent != 70 {
+                        PillButton(title: "Use recommended") { glass = Pref.overlayGlassRecommended }
+                    }
                 }
-                .pickerStyle(.segmented).fixedSize()
-                .onChange(of: appearance) { Appearance.apply() }
+                Slider(value: $glass, in: 0.4...1)
+                    .accessibilityLabel("Pill and prompt glass")
+                    .accessibilityValue("\(Int((glass * 100).rounded())) percent")
+                GlassPreview(glass: glass)
+                Text(glass < Pref.overlayGlassRecommended - 0.005
+                     ? "Lower lets more of what’s behind show through; 100% is solid. Below 70%, text can be harder to read over bright windows."
+                     : "Lower lets more of what’s behind show through; 100% is solid.")
+                    .font(.esy(12.5)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
             }
-            RowDivider()
+            .padding(.vertical, 16)
+            .onChange(of: appearance) { Appearance.apply() }
+        }
+        SettingsCard(title: "Startup and screen sharing") {
             SettingToggle(title: "Open at login", detail: loginError ?? "Start EsyType when you log in, ready in the menu bar.",
                           isOn: $openAtLogin)
                 .onChange(of: openAtLogin) { _, on in
@@ -220,10 +219,6 @@ private struct GeneralTab: View {
         SettingsCard(title: "About you") {
             SettingRow(title: "Your name", detail: "Optional. Stored only on this Mac.") {
                 TextField("Your name", text: $userName, prompt: Text("Optional")).frame(width: 220).accessibilityLabel("Your name")
-            }
-            RowDivider()
-            SettingRow(title: "Shown in meetings as", detail: "Labels your lines in meeting transcripts, in place of “You”. Not used to recognise your voice.") {
-                TextField("Shown in meetings as", text: $meetingName, prompt: Text("You")).frame(width: 220).accessibilityLabel("Shown in meetings as")
             }
             RowDivider()
             SettingRow(title: "Your typing speed", detail: "Insights uses it to work out the time you save.") {
@@ -303,14 +298,26 @@ private struct PrivacyTab: View {
     @AppStorage(Pref.saveSourceApp) private var saveSourceApp = true
     @State private var confirmClear = false
     @State private var confirmDelete = false
+    @State private var sizes: (data: String, models: String)?
+    private let models = ModelStore.defaultDirectory
+    private var dataFolder: URL { models.deletingLastPathComponent() }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Your voice stays on this Mac.").font(.esyDisplay(24)).tracking(-0.6)
-            Text("Your voice is transcribed on this Mac. EsyType has no account, no cloud service and no analytics. It connects to the internet only to download speech models and, if you connect Google Calendar in Settings ▸ Connections, to read your upcoming events. Audio is never saved.")
+        SettingsCard(title: "Data and privacy") {
+            Label("Dictation runs on this Mac. Your voice is never recorded to disk, and nothing you say or write is sent anywhere.", systemImage: "lock.fill")
                 .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 14)
+            RowDivider()
+            SettingRow(title: "History, meetings, Dictionary, Snippets, notes" + (sizes.map { " · \($0.data)" } ?? ""), detail: (dataFolder.path as NSString).abbreviatingWithTildeInPath) {
+                PillButton(title: "Open folder") { NSWorkspace.shared.open(dataFolder) }.accessibilityLabel("Open data folder")
+            }
+            RowDivider()
+            SettingRow(title: "Speech models" + (sizes.map { " · \($0.models)" } ?? ""), detail: (models.path as NSString).abbreviatingWithTildeInPath) {
+                PillButton(title: "Open folder") { NSWorkspace.shared.open(models) }.accessibilityLabel("Open speech models folder")
+            }
         }
-        SettingsCard {
+        .task { sizes = (Self.size(of: dataFolder, skipping: models), Self.size(of: models, skipping: nil)) }
+        SettingsCard(title: "History") {
             SettingRow(title: "Keep history", detail: "Covers EsyMeet meetings too. A shorter limit removes older dictations straight away, and older meetings when EsyMeet opens.") {
                 Picker("Keep history", selection: $days) {
                     Text("Forever").tag(0)
@@ -326,12 +333,21 @@ private struct PrivacyTab: View {
                           isOn: $saveSourceApp)
             RowDivider()
             SettingRow(title: "Saved dictations", detail: "\(history.entries.count.formatted()) on this Mac. Clearing them keeps Insights’ totals.") {
-                Button("Clear History…", role: .destructive) { confirmClear = true }
+                PillButton(title: "Clear History…", danger: true) { confirmClear = true }
             }
-            RowDivider()
-            SettingRow(title: "All your data", detail: "History, EsyMeet meetings, Insights’ totals, Dictionary, Snippets and Scratchpad notes. Settings and speech models stay.") {
-                Button("Delete All Data…", role: .destructive) { confirmDelete = true }
+        }
+        SettingsCard(title: "Internet use") {
+            Text("EsyType connects to the internet only to download a speech model you choose: one file from huggingface.co/ggerganov/whisper.cpp at a fixed version, checked by its SHA-256 fingerprint before it is used, and, if you connect Google Calendar, to read your upcoming events. Nothing you say or write is sent anywhere. No account, no analytics, no update checks.")
+                .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 14)
+        }
+        SettingsCard(title: "Delete all EsyType data") {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("History, EsyMeet meetings, Insights’ totals, Dictionary, Snippets and Scratchpad notes, from this Mac. Settings and speech models stay.")
+                    .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                PillButton(title: "Delete all EsyType data…", danger: true) { confirmDelete = true }
             }
+            .padding(.vertical, 16)
         }
         .confirmationDialog("Delete all your EsyType data?", isPresented: $confirmDelete) {
             Button("Delete All Data", role: .destructive, action: deleteAllData)
@@ -342,6 +358,89 @@ private struct PrivacyTab: View {
             Button("Delete All", role: .destructive) { history.clearAll() }
         } message: {
             Text("This can’t be undone.")
+        }
+    }
+
+    /// Bytes on disk under `folder`, leaving out `skipping` (the models live inside the data folder).
+    static func size(of folder: URL, skipping: URL?) -> String {
+        var total = 0
+        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.totalFileAllocatedSizeKey])
+        while let file = files?.nextObject() as? URL {
+            if let skipping, file.standardizedFileURL.path == skipping.standardizedFileURL.path { files?.skipDescendants(); continue }
+            total += (try? file.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize) ?? 0
+        }
+        let formatter = ByteCountFormatter()
+        formatter.allowsNonnumericFormatting = false // "0 KB", not "Zero KB"
+        return formatter.string(fromByteCount: Int64(total))
+    }
+}
+
+/// The pill and the meeting prompt over a light and a dark window, at the chosen glass (Settings ▸ General).
+private struct GlassPreview: View {
+    let glass: Double
+    private static let levels: [Float] = (0..<22).map { Float(0.3 + 0.65 * abs(sin(Double($0) * 0.7))) }
+
+    var body: some View {
+        ZStack {
+            HStack(spacing: 0) {
+                stripes(Color(white: 0.96), line: .black.opacity(0.07))
+                stripes(Color(hex: 0x1F2B45), line: .white.opacity(0.1))
+            }
+            VStack(spacing: 12) {
+                HStack(spacing: 10) {
+                    Circle().fill(Brand.recording).frame(width: 8, height: 8)
+                    LevelBars(levels: Self.levels, height: 22)
+                    Text("Listening").font(.esy(13, .semibold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18).frame(height: 46)
+                .background(PillGlass.tint.opacity(glass), in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.25)))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Meeting detected").font(.esy(13, .semibold))
+                    Text("Zoom is using the microphone. Transcribe it with EsyMeet?").font(.esy(11.5)).foregroundStyle(Brand.inkSecondary)
+                }
+                .padding(.vertical, 12).padding(.horizontal, 16)
+                .background(Brand.surface.opacity(glass), in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.hairline))
+            }
+        }
+        .frame(height: 170)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.hairline))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview of the recording pill and meeting prompt")
+    }
+
+    private func stripes(_ fill: Color, line: Color) -> some View {
+        VStack(spacing: 14) { ForEach(0..<12, id: \.self) { _ in Rectangle().fill(line).frame(height: 2) } }
+            .frame(maxWidth: .infinity, maxHeight: .infinity).background(fill).clipped()
+    }
+}
+
+/// Settings ▸ Meetings: when EsyType offers to transcribe a call (ADR-35), and what it reads to know.
+private struct MeetingsTab: View {
+    @AppStorage(Pref.detectMeetings) private var detect = true
+    @AppStorage(Pref.meetingName) private var meetingName = ""
+
+    var body: some View {
+        SettingsCard(title: "Meeting prompt") {
+            SettingToggle(title: "Detect meetings",
+                          detail: "When Zoom, Teams, FaceTime, Slack or a browser starts using your microphone, EsyType offers to transcribe the meeting. It never records until you press Start.",
+                          isOn: $detect)
+        }
+        SettingsCard(title: "Names in transcripts") {
+            SettingRow(title: "Your name in meetings", detail: "Kept for meeting transcripts. They still show “You” and “Others” for now.") {
+                TextField("Your name in meetings", text: $meetingName, prompt: Text("You")).frame(width: 220).accessibilityLabel("Your name in meetings")
+            }
+        }
+        SettingsCard(title: "Meeting history") {
+            SettingRow(title: "Keep meetings", detail: "Meetings follow Keep history in History & Privacy. Transcripts are kept on this Mac only. No meeting audio is ever kept.") { EmptyView() }
+        }
+        SettingsCard(title: "What EsyType reads") {
+            Text("Only which app is using the microphone, from macOS’s audio system. Never window titles, meeting names or who is in the meeting. Nothing is recorded or saved until you press Start.")
+                .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 14)
         }
     }
 }
@@ -392,7 +491,7 @@ struct PermissionRow: View {
             if granted {
                 Text("Allowed").font(.esy(12)).foregroundStyle(Brand.success)
             } else {
-                Button("Allow…", action: action).font(.esy(13))
+                PillButton(title: "Allow…", action: action)
             }
         }
         .accessibilityElement(children: .combine)
@@ -414,6 +513,9 @@ struct AboutTab: View {
         }).joined(separator: "\n\n――――――――\n\n")
     }()
 
+    /// "0.1.1": the release number, as the sidebar shows it.
+    static var release: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development" }
+
     /// "0.1.0 (20261126.2140)": the version and the build stamped by Scripts/build-app.sh.
     static var version: String {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -422,12 +524,18 @@ struct AboutTab: View {
     }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 60, height: 60).accessibilityHidden(true)
             Text("EsyType").font(.esyDisplay(26))
-            Text("Version \(Self.version) · Beta").font(.esy(12)).foregroundStyle(.secondary)
-            Text("Private voice typing by EsyAI. Make Life Esy.").font(.esy(13))
+            Text("Version \(Self.version) · Beta").font(.esy(13, .semibold))
+            Text("Private voice typing by EsyAI. Make Life Esy.").font(.esy(13, .semibold))
             Link("esyai.co.uk", destination: URL(string: "https://esyai.co.uk")!).font(.esy(13))
+            Text("Runs on this Mac, with no account. It goes online only to download the speech models you choose, checked before use, and to read Google Calendar if you connect it.")
+                .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
+            PillButton(title: "Run setup again") { (NSApp.delegate as? AppDelegate)?.openOnboarding() }
+                .padding(.top, 4)
+            Text("Walks through the first-run steps with your current choices. Nothing is deleted or reset.")
+                .font(.esy(12.5)).foregroundStyle(Brand.inkSecondary)
             Text("Fonts: Barlow and Instrument Serif, SIL Open Font License 1.1.")
                 .font(.esy(11)).foregroundStyle(.secondary)
             DisclosureGroup {
@@ -443,8 +551,8 @@ struct AboutTab: View {
             }
             .font(.esy(13))
         }
-        .frame(maxWidth: .infinity)
-        .padding(32)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(28)
         .esyGlassCard(cornerRadius: 20, padded: false)
     }
 }

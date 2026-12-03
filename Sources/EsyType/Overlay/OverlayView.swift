@@ -172,9 +172,10 @@ private struct CapsuleButton: View {
 
 /// The pill's surface (owner decision, 25 Nov 2026): a capsule with a light frost. Mostly dark over a real blur of
 /// what's behind, a faint top sheen, a thin light edge, and a shadow only outside it (inside, it would grey the glass).
-private struct PillGlass: View {
+struct PillGlass: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    private static let tint = Color(hex: 0x101015)
+    @AppStorage(Pref.overlayGlass) private var glass = Pref.overlayGlassRecommended
+    static let tint = Color(hex: 0x101015)
 
     var body: some View {
         ZStack {
@@ -183,9 +184,10 @@ private struct PillGlass: View {
             if reduceTransparency {
                 Capsule().fill(Self.tint)
             } else {
-                BehindWindowBlur()
-                // Dark enough for 4.5:1 text over a white window, light enough to see the blur move.
-                Capsule().fill(Self.tint.opacity(0.68))
+                // The blur is dark grey itself: below the recommended glass it fades too, or the pill hardly lightens.
+                BehindWindowBlur(alpha: min(1, glass / Pref.overlayGlassRecommended))
+                // Settings ▸ General ▸ Pill and prompt glass; the recommended 70% keeps 4.5:1 text over a white window.
+                Capsule().fill(Self.tint.opacity(glass))
             }
             Capsule().fill(LinearGradient(colors: [.white.opacity(0.14), .white.opacity(0.02)], startPoint: .top, endPoint: .center))
             Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.42), .white.opacity(0.14)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
@@ -196,6 +198,8 @@ private struct PillGlass: View {
 
 /// macOS's own blur of whatever is behind the pill's window, cut to a capsule.
 private struct BehindWindowBlur: NSViewRepresentable {
+    var alpha = 1.0
+
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
         view.material = .hudWindow
@@ -212,5 +216,5 @@ private struct BehindWindowBlur: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+    func updateNSView(_ view: NSVisualEffectView, context: Context) { view.alphaValue = alpha }
 }

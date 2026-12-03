@@ -425,6 +425,14 @@ System SQLite, WAL, files `0600`, columns id, created_at, text, language, durati
 - **Downsides:** a line saved before relaunch has no loudness, so it's never treated as an echo. Two synthetic voices saying the same sentence at the same moment on separate devices would match (never seen with people). In a loud room, an echo mixed with room speech scores lower and may be kept. That shows a repeated line, which is safer than losing one. The threshold comes from one Mac and one room.
 - **Migration:** none: `levels` isn't part of the saved JSON.
 
+### ADR-39: Pill and prompt glass (2026-12-03)
+
+- **Problem:** Windows 0.7.3 lets people choose how see-through the pill and the meeting prompt are; the Mac had one fixed look.
+- **Options:** (a) keep it fixed; (b) a separate setting for each; (c) one setting, `overlayGlass` (0.4–1), used as the opacity of the pill's dark tint over its blur and of the meeting prompt's card.
+- **Choice:** (c), as on Windows, in Settings ▸ General with a preview. Below 70% the pill's behind-window blur fades in step (alpha = glass ÷ 0.7): the HUD blur is dark grey on its own, so thinning only the tint left the pill almost unchanged (owner's report, 0.1.2). Default and "recommended" 0.7: the pill's old 0.68 and the prompt's old 0.70–0.72, so nothing changes until someone moves it. The minimum is 40% so text never sits on nothing; below 70% the page says text can be harder to read. Reduce Transparency still makes both solid.
+- **Downsides:** below 70% the pill's white text can fall under 4.5:1 over bright windows (warned, not blocked). Windows recommends 94% because it draws differently (no behind-window blur), so the two numbers don't match. The preview tints flat stripes; the real pill also blurs what's behind it.
+- **Migration:** none; a missing key means 0.7.
+
 ### ADR-9: Optional LLM refinement deferred to Phase 8
 
 - Candidates (to be researched then): llama.cpp with a small instruct model (1–4B, GGUF). This would be a second runtime and a large download, so it's kept out of the MVP. The original transcript is always kept.

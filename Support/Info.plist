@@ -2,43 +2,39 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>ATSApplicationFontsPath</key>
+	<string>Fonts</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en-GB</string>
+	<key>CFBundleDisplayName</key>
+	<string>EsyType</string>
 	<key>CFBundleExecutable</key>
 	<string>EsyType</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>co.uk.esyai.esytype</string>
 	<key>CFBundleName</key>
 	<string>EsyType</string>
-	<key>CFBundleDisplayName</key>
-	<string>EsyType</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.0</string>
+	<string>0.1.3</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
-	<key>CFBundleIconFile</key>
-	<string>AppIcon</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
-	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 EsyAI</string>
-	<key>LSApplicationCategoryType</key>
-	<string>public.app-category.productivity</string>
-	<key>NSHighResolutionCapable</key>
-	<true/>
-	<key>NSPrincipalClass</key>
-	<string>NSApplication</string>
-	<key>ATSApplicationFontsPath</key>
-	<string>Fonts</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>EsyType listens only while you’re dictating or transcribing a meeting you started, and transcribes on this Mac. Audio never leaves your Mac.</string>
-	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 EsyAI</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>EsyMeet records what others say in a meeting, only after you press Start, and transcribes it on this Mac. Audio never leaves your Mac and isn’t saved.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 EsyAI</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>EsyType listens only while you’re dictating or transcribing a meeting you started, and transcribes on this Mac. Audio never leaves your Mac.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
 </dict>
 </plist>

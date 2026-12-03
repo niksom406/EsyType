@@ -81,6 +81,8 @@ private struct MeetingPrompt: View {
     let app: String
     let start: () -> Void
     let dismiss: () -> Void
+    @AppStorage(Pref.overlayGlass) private var glass = Pref.overlayGlassRecommended
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -99,7 +101,11 @@ private struct MeetingPrompt: View {
             }
         }
         .frame(width: 320)
-        .esyCard()
+        .padding(.vertical, 18).padding(.horizontal, 20)
+        // The card look (esyCard) with Settings ▸ General ▸ Pill and prompt glass as its opacity.
+        .background(Brand.surface.opacity(reduceTransparency ? 1 : glass), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Brand.hairline))
+        .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
         .padding(8) // room for the card's shadow
     }
 }

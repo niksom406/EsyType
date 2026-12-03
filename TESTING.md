@@ -613,3 +613,22 @@ Real device (M4, macOS 26.5.2, build 0.1.0 (20261202.1956), isolated data, Small
 | M5: new text in the built app's Info.plist, Settings ▸ Permissions and onboarding | PASS (read from the built bundle). The macOS prompt itself wasn't shown again |
 
 Not checked: a human voice, a real call, headphones, other rooms or speaker volumes for the 0.5 threshold.
+
+## Settings to match Windows 0.7.3, 2026-12-02
+
+- **Simulated (offscreen snapshots, light and dark, `Documentation/screenshots/settings-2026-12-02/`):** General, Meetings, History & Privacy, Permissions and About render with the new sidebar, cards and capsule buttons; folder paths are shortened to `~`; every card is full width. The thin marks at the ends of capsules in these images also appear on the older Dictionary page, so they come from the offscreen renderer.
+- **Unit:** `Scripts/test.sh` 174/174.
+- **Not checked in the live app:** another EsyType copy from `build/` was running, so the installed build (0.1.0 (20261202.2333)) wasn't opened. Open folder, Run setup again and the Detect meetings switch weren't pressed.
+- **Release numbers (Real device, 2026-12-02):** `Scripts/install-app.sh` built and installed 0.1.1 (20261202.2346) from 0.1.0, saved 0.1.1 in `Support/Info.plist`, and the installed app is running. The version check rejects anything that isn't x.y.z and 0.1.9 becomes 0.1.10 (shell self-check).
+- **Live Settings test (Real device, 2026-12-03, installed 0.1.1 (20261202.2346), driven through Accessibility, settings backed up first and restored identical):**
+  - Pass: sidebar (all 10 sections incl. Meetings, version line, "On this Mac"); menu-bar menu shows "EsyType 0.1.1 (20261202.2346) · Beta".
+  - General: Dark / Light / Follow Mac save and show as selected; Open at login registers EsyType as a login item and unregisters it; Hide the pill, Your name and typing speed (±5) save.
+  - Recording: start/stop sounds, Volume slider, Warn when no speech (Warn after greys out when off); microphone Test ran 5 s and reported "No speech heard (-46 dBFS)" in a quiet room. Speech: Translate to English.
+  - Models: Remove… asks first ("This frees 81.8 MB"); Cancel kept all 4 models.
+  - Meetings: Detect meetings and Your name in meetings save.
+  - History & Privacy: sizes match `du` (2.4 MB data, 1.79 GB models); both Open folder buttons open the right Finder window; Remember which app saves; Clear History… and Delete all EsyType data… ask first and Cancel keeps all 145 dictations.
+  - Connections: six services listed as Planned, no buttons. Permissions: all three Allowed (Allow… not shown, so not pressed).
+  - About: version, Acknowledgements expands, Run setup again opens "Welcome to EsyType" (closed again; onboarding stays complete); Close Settings closes the panel.
+  - Not tested: pop-up menus (Push to talk key, Hands-free shortcut, Microphone, Warn after, Maximum length, Model, Language, Keep history): Accessibility can read them but couldn't open them here. The esyai.co.uk link wasn't opened. Confirming Remove / Clear / Delete was deliberately not done (it deletes real data).
+- **Pill and prompt glass (2026-12-03, 0.1.2 (20261203.0013)):** Real device, through Accessibility: the slider starts at 0.7 ("70% · recommended"); three steps down saved 0.52 and showed Use recommended and the bright-window note; it stops at 1.0; Use recommended saved 0.7 and hid the button; settings restored to the backup. Simulated: snapshots at 70% (light, dark) and 45% (`Documentation/screenshots/settings-2026-12-02/general-glass-45-light.png`) show the preview change. Unverified: the real pill and meeting prompt on screen at other values (no Screen Recording permission for captures here).
+- **0.1.3 (20261203.0022):** pill blur fades with the glass setting below 70%. Real device, owner's check 2026-12-03: the pill is visibly lighter at a low setting while holding push to talk.

@@ -5,6 +5,7 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 ## [Unreleased]
 
 ### Fixed
+- 2026-12-03 (0.1.3): lowering **Pill and prompt glass** now makes the recording pill lighter: its background blur fades too below 70%. Before, only the dark tint on top of the blur changed, so the pill looked the same.
 - 2026-12-02 (EsyMeet QA H1, ADR-38): EsyMeet no longer deletes your own lines as "echoes" when you use the same words as the other side. A line is left out only when its words match **and** the microphone's loudness followed the speakers'. That rules out headphones, a virtual microphone and a reply that repeats the question.
 - 2026-12-02 (EsyMeet QA H2): EsyMeet used about 50% CPU for a whole meeting once the Mac had played any sound. The level meters now redraw at most 10 times a second, only themselves, and not at all during silence. Measured: 2% while silent, 7–11% while the meter moves.
 - 2026-12-02 (EsyMeet QA M5): the microphone prompt, Settings ▸ Permissions and onboarding now say EsyType also listens while transcribing a meeting you started, not only while dictating.
@@ -26,6 +27,10 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 - 2026-11-23: **Settings** opens as a panel over the main window (no separate window; a click outside it or Esc closes it), with a sidebar (General, Shortcuts, Recording, Speech, Models, History & Privacy, Permissions, About) and big cards of rows. Page banners have a **switch** instead of ✕: off folds the banner into a small wave pill beside the page title, on opens it again (animated). The **app icon** uses the in-app wave's colours on the banner's night purple.
 
 ### Changed
+- 2026-12-03 (0.1.3): **EsyType is open source under the MIT licence** (`LICENSE`). New README with a Download for Mac link, install steps, every feature with screenshots (drawn by the app with sample data), shortcuts, models, privacy and building from source.
+- 2026-12-03 (0.1.2, ADR-39): **Pill and prompt glass** in Settings ▸ General: a slider from 40% to 100% (solid) for how see-through the recording pill and the meeting prompt are, with a live preview over a light and a dark window. 70% is recommended (today's look); below it a note says text can be harder to read; Use recommended puts it back. Reduce Transparency still makes both solid. The sidebar shows just the release number.
+- 2026-12-02: **a release number for every release.** `Scripts/install-app.sh` raises the last number (0.1.0 → 0.1.1) and saves it in `Support/Info.plist` only after a successful install. First one: 0.1.1. The build time stays in brackets, e.g. 0.1.1 (20261202.2346).
+- 2026-12-02 (Windows 0.7.3 Settings): the sidebar matches Windows (no icons, the open section in solid purple, "On this Mac" under the version). New **Meetings** section (Detect meetings, your name in meetings, how long meetings are kept, what EsyType reads). **History & Privacy** gains Data and privacy (both folders with their sizes and Open folder), Internet use and its own Delete all EsyType data card. **General** gets an Appearance card with the capsule Follow Mac / Dark / Light switch. **About** follows the Windows layout and adds **Run setup again**. Buttons in Settings are capsule buttons, red outline for deleting.
 - 2026-11-26: **Google Calendar is listed as planned** in Settings ▸ Connections, with the AI-app cards hidden, until EsyType ships its own Google client. No more Choose Client File…; developers can still place a client file by hand (README).
 
 ### Fixed

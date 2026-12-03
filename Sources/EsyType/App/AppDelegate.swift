@@ -176,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func previewOverlay() { overlay.playPreview() }
     @objc private func openMain() { windows.show(.main) }
     @objc private func openSettings() { windows.showSettings() }
-    @objc private func openOnboarding() { windows.show(.onboarding) }
+    @objc func openOnboarding() { windows.show(.onboarding) }
 }
 
 /// Three vertical bars: the EsyAI mark reduced to a menu-bar template image (adapts to light/dark menu bars).

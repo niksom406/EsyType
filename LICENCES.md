@@ -4,6 +4,7 @@ Status: updated for the 0.1.0 beta (2026-11-22). **Not legal advice.** Have a so
 
 | Component | Use | Licence | Redistribution | Notes |
 |---|---|---|---|---|
+| EsyType's own code | This repository | MIT, © 2026 EsyAI (`LICENSE`, owner's choice 2026-12-03) | Allowed with copyright + licence notice | Open source from 0.1.3 |
 | whisper.cpp / ggml (ggml-org) | Runtime, bundled in the app | MIT | Allowed with copyright + licence notice | Pinned XCFramework |
 | Whisper model weights (OpenAI) | Downloaded by the user from Hugging Face | MIT (GitHub `openai/whisper`). HF cards: Apache-2.0 for base/small, MIT for large-v3-turbo. | We don't redistribute weights. We link to the official HF repo. Notice included in About. | If we ever mirror weights, include LICENSE/NOTICE |
 | GGML conversions (`ggerganov/whisper.cpp` on HF) | Model files | MIT (HF card) | As above | |

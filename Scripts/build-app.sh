@@ -25,6 +25,8 @@ lipo -create \
 cp Support/Info.plist "$APP/Contents/Info.plist"
 # Build number = build time (yyyyMMdd.HHmm): always goes up, needs no counter file. The version stays in Support/Info.plist.
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(date +%Y%m%d.%H%M)" "$APP/Contents/Info.plist"
+# Scripts/install-app.sh passes the next release number; Support/Info.plist is updated only once it's installed.
+[[ -n "${ESYTYPE_VERSION:-}" ]] && /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $ESYTYPE_VERSION" "$APP/Contents/Info.plist"
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 cp -R Resources/Licences "$APP/Contents/Resources/Licences"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
