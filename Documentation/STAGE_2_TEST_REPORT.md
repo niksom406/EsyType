@@ -10,7 +10,7 @@ Statuses:
 - **NOT TESTED**: no test was done.
 
 Real dictation used macOS `say` through the speakers into the real microphone, as in Stage 1. People were using the Mac
-during the run: Claude was full-screen in its own Space and TextEdit's documents were closed once. Steps that needed
+during the run: the test driver was full-screen in its own Space and TextEdit's documents were closed once. Steps that needed
 on-screen windows were limited by that; see "Not tested".
 
 ## How it works

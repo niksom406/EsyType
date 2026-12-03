@@ -5,8 +5,5 @@ build/
 *.dmg
 .DS_Store
 
-# Kept local, not published: internal research and AI-assistant setup
+# Kept local, not published
 research/
-AGENTS.md
-CLAUDE.md
-.claude/

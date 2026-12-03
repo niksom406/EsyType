@@ -9,7 +9,7 @@ enum MeetingError: LocalizedError {
 }
 
 /// One EsyMeet session: records "You" and "Others" (MeetingCapture), transcribes each piece in order and saves the
-/// transcript as it grows; also the list of past meetings (ADR-34). Audio is never kept. Only stages and counts are logged, never words (CLAUDE.md).
+/// transcript as it grows; also the list of past meetings (ADR-34). Audio is never kept. Only stages and counts are logged, never words.
 @MainActor @Observable
 final class MeetingModel {
     enum State { case idle, recording, paused }

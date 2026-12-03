@@ -9,7 +9,7 @@ final class SnippetModel {
     private(set) var library: SnippetLibrary
     var notice: String?
     @ObservationIgnored private let store: SnippetStore
-    /// Counts only: snippet text can hold addresses and signatures (CLAUDE.md: no user content in logs).
+    /// Counts only: snippet text can hold addresses and signatures (no user content in logs).
     private static let log = Logger(subsystem: "co.uk.esyai.esytype", category: "snippets")
 
     init(store: SnippetStore = SnippetStore()) {

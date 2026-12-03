@@ -44,7 +44,7 @@ final class DictationController {
     private var original: (text: String, app: pid_t, saved: Task<Int64?, Never>?)?
     /// Watches the field after typing for a word you fix by hand (ADR-37).
     private var learning: Task<Void, Never>?
-    /// Stages and timings only. Never the transcript or audio (CLAUDE.md).
+    /// Stages and timings only. Never the transcript or audio.
     private static let log = Logger(subsystem: "co.uk.esyai.esytype", category: "dictation")
 
     init(overlay: OverlayController, models: ModelLibrary, history: HistoryModel, dictionary: DictionaryModel,

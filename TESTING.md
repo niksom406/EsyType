@@ -498,7 +498,7 @@ Real app (debug build, isolated data and Downloads, models linked read-only), M4
 | Insights tile | PASS: "2, Meetings transcribed" |
 | Delete All Data | first FAIL: meetings stayed ("database is locked": History and EsyMeet cleared at once on two connections). Fixed with a 5 s busy timeout; test `twoConnectionsCanDeleteAtOnce` fails without it. After the fix: 0 meetings, 0 dictations |
 
-Also seen: the test app's isolation didn't cover two window settings (last page and last Settings tab); they were restored by hand. A macOS prompt asking whether "claude.app" may control Finder appeared during the run and was left for you to answer; it covered the screenshot, which was deleted, so 11.4 has no screenshot.
+Also seen: the test app's isolation didn't cover two window settings (last page and last Settings tab); they were restored by hand. A macOS prompt asking whether the test driver may control Finder appeared during the run and was left for you to answer; it covered the screenshot, which was deleted, so 11.4 has no screenshot.
 
 Not tested: Copy and Copy for AI (they would overwrite your clipboard; their text is the same as the .txt export), real VoiceOver, a long meeting (hundreds of lines), a day limit removing an old meeting. **Unit tests 166/166 pass.**
 

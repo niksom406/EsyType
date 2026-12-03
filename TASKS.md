@@ -6,7 +6,6 @@ A task is marked done only with evidence (test output, measurement, or screensho
 
 - [x] Inspect environment: M4 / 16 GB / macOS 26.5.2, Swift 6.3.2 CLT, **no Xcode**, **~0.7–2.5 GB free disk**. Evidence: ARCHITECTURE ADR-1.
 - [x] Competitor research at the owner's direction (internal notes, not published).
-- [x] Inspect Ponytail and configure it project-scoped (`AGENTS.md` imported by `CLAUDE.md`). Evidence: `research/PONYTAIL_SETUP.md`.
 - [x] EsyAI site inspected in a browser, desktop and mobile. Tokens extracted from computed CSS. Evidence: `research/ESYAI_*`, `research/screenshots/esyai/`.
 - [x] Wispr Flow public docs reviewed (internal notes, not published).
 - [x] whisper.cpp + model facts (exact sizes, SHA-256, XCFramework slices). Evidence: `MODEL_REGISTRY.md`, ADR-3.
@@ -102,7 +101,7 @@ A task is marked done only with evidence (test output, measurement, or screensho
 
 - [x] Not notarised, free, GitHub Releases (your decision 2026-11-22). `Scripts/make-dmg.sh` → `build/EsyType-0.1.0.dmg` (6.4 MB, universal, `hdiutil verify` passes).
 - [x] README (install with Open Anyway, shortcuts, privacy, build from source), Settings ▸ About ▸ Acknowledgements (whisper.cpp MIT, fonts OFL, Whisper models), copyright and category in Info.plist, "Beta" labels.
-- [x] Local git repo, 89 files staged and reviewed (no secrets, models or builds). `research/`, `AGENTS.md`, `CLAUDE.md` are kept out; reverse-engineering details removed from public docs.
+- [x] Local git repo, 89 files staged and reviewed (no secrets, models or builds). `research/` and local setup notes are kept out; reverse-engineering details removed from public docs.
 - [ ] Publish: log in with `gh auth login`, then first commit (GitHub noreply email), public repo, v0.1.0 pre-release with the DMG.
 - [ ] Choose a licence for EsyType's own code (none yet).
 - Not done on purpose: notarisation, Developer ID signing, auto-updates.
@@ -126,7 +125,7 @@ A task is marked done only with evidence (test output, measurement, or screensho
 - [x] Whisper hints from the dictionary, language-aware, capped. Evidence: unit test + 6-clip probe (punctuation unchanged, "OpenI" → "OpenAI").
 - [x] CSV import with preview (add/update/skip/reject, never silent overwrite), export, sample template. Evidence: 5 unit tests + real-file round trip.
 - [x] Settings ▸ Dictionary. Evidence: entry added through the real sheet via Accessibility; replacement in real TextEdit dictation (English and Hindi); persisted across a restart.
-- [ ] **Your checks:** CSV Import…/Export…/Save Sample Template… through the file dialogs (I couldn't reach them while Claude was full-screen); the edit sheet and filters by eye.
+- [ ] **Your checks:** CSV Import…/Export…/Save Sample Template… through the file dialogs (I couldn't reach them while the test driver was full-screen); the edit sheet and filters by eye.
 
 
 ## Stage 3: Snippets and sidebar · done 2026-11-22 (evidence: `Documentation/STAGE_3_TEST_REPORT.md`)

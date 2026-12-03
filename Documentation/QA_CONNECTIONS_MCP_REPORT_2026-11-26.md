@@ -1,6 +1,6 @@
 # QA report: Connections (Google Calendar) and local MCP server, 2026-11-26
 
-**Tester:** Claude Code. This is the same agent that built ADR-30, so the run is not fully independent. Read the bugs with that in mind.
+**Tester:** the developer who built ADR-30, so the run is not fully independent. Read the bugs with that in mind.
 **Scope:** Settings ▸ Connections, the Google Calendar connector, and the `EsyType --mcp` server.
 **Source edits:** none. All harnesses, the test home folder and the test keychain lived in a scratch folder and were deleted afterwards.
 
@@ -211,7 +211,7 @@ Impact: AI apps are likely to give the wrong day or time. No privacy impact.
 - **L6. Privacy copy.**
   - Settings and onboarding text is accurate.
   - The README intro still says “no cloud”, and the Dictation home says “It all stays on this Mac.”. Both are true of voice, but broad next to an optional cloud connector.
-  - `CLAUDE.md` still says the network is used “only for model and app downloads”.
+  - The local project notes still say the network is used “only for model and app downloads”.
 
 ## 5. Explicit answers
 

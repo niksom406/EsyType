@@ -11,7 +11,6 @@ Status: updated for the 0.1.0 beta (2026-11-22). **Not legal advice.** Have a so
 | Silero VAD (ggml conversion, `ggml-org/whisper-vad`) | **Not used** in 0.1.0 (candidate, 885 KB) | MIT (HF card) | Allowed with notice | Verify upstream silero-vad licence (MIT) at bundling time |
 | Barlow font | UI font, bundled | SIL OFL 1.1 | Allowed. Include OFL text. Can't sell the font by itself. | From Google Fonts |
 | Instrument Serif font | Display font, bundled | SIL OFL 1.1 | Same | From Google Fonts |
-| Ponytail `AGENTS.md` | Development guidance only (not shipped) | MIT, © 2026 DietrichGebert | Not shipped in the app | Copied verbatim to `AGENTS.md` |
 | EsyAI brand assets | Brand | Owned by EsyAI | — | Need master files |
 
 **Bundled font files** (downloaded 2026-11-22 from `github.com/google/fonts`, folders `ofl/barlow` and `ofl/instrumentserif`, with `OFL-Barlow.txt` and `OFL-InstrumentSerif.txt` shipped alongside them in `Resources/Fonts/`):

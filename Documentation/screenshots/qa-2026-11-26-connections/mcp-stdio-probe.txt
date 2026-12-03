@@ -24,7 +24,7 @@ PASS object id -> ignored (no reply)  [16 replies]
 PASS no paths, tokens or other EsyType data in any output  [[]]
 PASS largest reply bounded  [6310 bytes]
 Traceback (most recent call last):
-  File "/private/tmp/claude-501/-Users-nikitasomani--claude-spares-spare-vlyg2d/139ecb32-d247-4d20-b0c6-70bc0280ff13/scratchpad/mcp_probe.py", line 91, in <module>
+  File "mcp_probe.py", line 91, in <module>
     print(f"\n{sum(ok for _, ok in results)}/{len(results)} passed")
                ~~~^^^^^^^^^^^^^^^^^^^^^^^^^
 TypeError: unsupported operand type(s) for +: 'int' and 'str'

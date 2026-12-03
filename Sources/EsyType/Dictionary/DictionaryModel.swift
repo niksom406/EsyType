@@ -10,7 +10,7 @@ final class DictionaryModel {
     /// Shown in Settings, e.g. when a damaged file was set aside.
     var notice: String?
     @ObservationIgnored private let store: DictionaryStore
-    /// Counts only: entries can hold names and business terms (CLAUDE.md: no user content in logs).
+    /// Counts only: entries can hold names and business terms (no user content in logs).
     private static let log = Logger(subsystem: "co.uk.esyai.esytype", category: "dictionary")
 
     init(store: DictionaryStore = DictionaryStore()) {

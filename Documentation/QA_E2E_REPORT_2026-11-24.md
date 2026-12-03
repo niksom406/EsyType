@@ -2,7 +2,7 @@
 
 **Recommendation: not ready for private beta** until bugs 1–3 are fixed. Normal dictation into a text field was reliable. The failures are silent loss, an abort on Quit, and typing in Scratchpad.
 
-**Independence:** the tester (Claude) also wrote much of this app in the same session, so this is not a truly independent review. Two earlier claims of mine are disproved here: that the 860 × 600 minimum size is enforced, and (during this run) that quitting mid-transcription no longer crashes.
+**Independence:** the tester also wrote much of this app in the same session, so this is not a truly independent review. Two earlier claims of mine are disproved here: that the 860 × 600 minimum size is enforced, and (during this run) that quitting mid-transcription no longer crashes.
 
 Statuses: **PASS** / **FAIL** / **BLOCKED** / **NOT TESTED** / **SIMULATED**. PASS means directly observed in this run.
 
@@ -55,7 +55,7 @@ Statuses: **PASS** / **FAIL** / **BLOCKED** / **NOT TESTED** / **SIMULATED**. PA
 | **D. TextEdit, Safari text area, Chrome text area** | PASS | Cursor position, spacing, selection replace, clipboard restored |
 | Apple Notes | PASS, 4 of 5 | One cut short at 20:24:40 by a stop my driver didn't send (the owner was at the Mac); 3/3 after |
 | Password field | PASS | Copied, never typed. See bug 15 |
-| Switch app while recording | PASS 4/4 | Copied, marked Not inserted. 1 of 4 named the wrong source app ("Claude") while a system dialog came up; 3/3 correct after |
+| Switch app while recording | PASS 4/4 | Copied, marked Not inserted. 1 of 4 named the wrong source app (the test driver) while a system dialog came up; 3/3 correct after |
 | **Nothing editable focused** | **FAIL** | Bug 1 |
 | Paste Last (⌃⌘V and menu) | PASS | |
 | Undo: key, menu, pill, TextEdit, Safari, Notes | PASS | Refuses after edit, move, wrong app, twice |
@@ -170,7 +170,7 @@ Statuses: **PASS** / **FAIL** / **BLOCKED** / **NOT TESTED** / **SIMULATED**. PA
 
 **Not fully undone**
 - **Clipboard text lost:** one driver run stopped before restoring it. The clipboard was left empty.
-- `claude.app` keeps the permission to control Notes that the owner allowed (System Settings ▸ Privacy & Security ▸ Automation).
+- The test driver keeps the permission to control Notes that the owner allowed (System Settings ▸ Privacy & Security ▸ Automation).
 - The deleted test note is probably in Notes ▸ Recently Deleted.
 - Up to two "E2E-TEST" Chrome tabs couldn't be found to close.
 - Between 20:01 and 23:13 the saved microphone was the loopback device and TextEdit had a test Style rule. Both restored.

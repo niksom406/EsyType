@@ -4,7 +4,7 @@
 
 **Direct answer: why did it say "Copied — press ⌘V"?** In an ordinary Chrome text box it is an **existing compatibility limitation, not a permissions issue and not a regression from the latest build**. Chrome keeps its accessibility support asleep until an assistive app wakes it. EsyType asks Chrome which element has focus, gets no answer (`AXError -25212`), and safely copies instead of pasting (3/3). The same Chrome text box typed 3/3 once its accessibility was awake. The commit `7c17579` asks in the same way and also copies when there is no answer, so the recent role check did not cause it (code comparison; the older build was not run). Every other copy seen in this run was an expected safe copy: password field, no text field focused, app switched mid-recording.
 
-**Independence:** the tester (Claude) also wrote much of this app, so this is not a truly independent review. **No product code, tests, existing documentation, settings or user data were changed.** All audio was synthetic speech (`say`): **Simulated audio** unless stated. Nothing here proves quality with a human voice.
+**Independence:** the tester also wrote much of this app, so this is not a truly independent review. **No product code, tests, existing documentation, settings or user data were changed.** All audio was synthetic speech (`say`): **Simulated audio** unless stated. Nothing here proves quality with a human voice.
 
 Labels: **PASS / FAIL / BLOCKED / NOT TESTED**. PASS = observed in this run.
 

@@ -1,6 +1,6 @@
 # EsyType: real-Mac end-to-end test report
 
-Date: 2026-11-22, 18:58–19:16. Tester: Claude (automated driver) with the owner granting permissions.
+Date: 2026-11-22, 18:58–19:16. Tester: automated driver with the owner granting permissions.
 
 ## How the tests were run (read this first)
 

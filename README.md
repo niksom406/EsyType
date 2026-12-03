@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="Documentation/screenshots/readme/welcome.png" alt="EsyType welcome screen: Speak. It’s typed." width="640">
-</p>
-
 <h1 align="center">EsyType</h1>
 
 <p align="center">
@@ -22,6 +18,10 @@
   &nbsp;·&nbsp; <a href="#install-in-2-minutes">Install guide</a>
   &nbsp;·&nbsp; <a href="#features">Features</a>
   &nbsp;·&nbsp; <a href="#faq-and-troubleshooting">FAQ</a>
+</p>
+
+<p align="center">
+  <img src="Documentation/screenshots/readme/home.png" alt="EsyType home: Welcome back, your words and stats, and today’s dictations" width="880">
 </p>
 
 ---
@@ -94,6 +94,8 @@ EsyType isn’t notarised by Apple yet, so the first time you open it macOS says
 You do this once per version.
 
 ### 4. Follow the welcome guide
+
+<img src="Documentation/screenshots/readme/welcome.png" alt="EsyType welcome screen: Speak. It’s typed." width="560">
 
 A short guide sets everything up. EsyType asks only for what it needs:
 

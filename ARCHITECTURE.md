@@ -7,7 +7,7 @@ Status: **as built, 0.1.0 beta (2026-11-22)**. This page describes the code as i
 1. Inference is **always local**. The network is used only to download the models the user chooses and, if the user connects it, to read their Google Calendar (ADR-30).
 2. The speech engine sits behind **one small module** (`WhisperEngine`), so it can be replaced without touching the UI.
 3. It runs on **Apple Silicon and Intel** within measured limits (Intel is built but not yet tested on real hardware).
-4. **Minimal dependencies** (Ponytail): whisper.cpp is the only third-party runtime dependency.
+4. **Minimal dependencies**: whisper.cpp is the only third-party runtime dependency.
 5. **Testable core**: logic lives in `EsyTypeCore`, which `Scripts/test.sh` tests without any window.
 
 ## 2. System overview

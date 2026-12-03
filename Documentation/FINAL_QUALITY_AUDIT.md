@@ -48,7 +48,6 @@ Source: the original master brief (sections cited). Status per the brief's scale
 | 12 | No raw audio stored; no transcripts in logs (§3D) | In-memory audio; logs carry stages only | `privacy-check.sh`; code read | PASS | — |
 | 13 | Clear privacy settings (§3D) | Settings ▸ History & Privacy | Rendered | PASS | — |
 | 14 | REA investigated and used (§4A) | REA 6.10.1 run against Wispr Flow | `research/REA_INVESTIGATION.md` | PASS | Not re-run in this audit |
-| 15 | Ponytail inspected, configured, applied (§4B) | `AGENTS.md` (rules file), plugin installed later | `research/PONYTAIL_SETUP.md`, code style | PASS | — |
 | 16 | EsyAI brand research and tokens (§5) | Brand docs, tokens in `Brand.swift` | Re-checked live site: fonts and core colours match | PASS | Official logo/gradient files still needed |
 | 17 | Design approval before UI (§5) | Approved 2026-11-22 | Conversation record | PASS | — |
 | 18 | Wispr Flow feature matrix (§6) | `research/WISPR_FLOW_FEATURE_MATRIX.md` | Exists | PASS | — |
@@ -94,7 +93,7 @@ Source: the original master brief (sections cited). Status per the brief's scale
   - REA findings were not re-run, because REA was removed to save disk.
 - **Remaining:**
   - Several `TASKS.md` and `TESTING.md` entries are dated historical notes (for example Phase 1 "placeholders"). They're accurate for their date but long.
-  - `CLAUDE.md` still says ~20 GB free; about 5.7 GB is free now.
+  - The local environment notes still say ~20 GB free; about 5.7 GB is free now.
 
 ## 5. Code quality findings
 
@@ -156,7 +155,7 @@ Source: the original master brief (sections cited). Status per the brief's scale
 | Clipboard contents | Medium | Restored after paste unless the user copied; dictations marked concealed/transient |
 | `disable-library-validation` in non-Developer-ID builds | Medium | Needed because ad-hoc frameworks have no Team ID. Lets any signed library load into EsyType. Removed automatically for Developer ID builds |
 | Unsigned, not notarised distribution | Medium | Users must use Open Anyway; permissions reset on each update. Owner's decision for the beta |
-| Credentials in source control | High if present | None found. `research/`, `CLAUDE.md`, `AGENTS.md` excluded from git |
+| Credentials in source control | High if present | None found. `research/` and local setup notes excluded from git |
 | Destructive actions | — | Model removal, Clear History and Clear All ask first |
 
 ## 9. macOS compatibility review
@@ -250,7 +249,7 @@ Earlier opt-in runs (not repeated here): real Hugging Face downloads and resume,
 
 1. Duplicate Allow button on the onboarding microphone step.
 2. The hold-key retry loop polls while the hold key is Off.
-3. `CLAUDE.md` environment notes are out of date (free disk).
+3. Local environment notes are out of date (free disk).
 4. Long, dated history entries in `TASKS.md`/`TESTING.md`.
 5. Provisional app icon.
 

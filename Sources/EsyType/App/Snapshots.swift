@@ -52,9 +52,8 @@ enum Snapshots {
         render(InsightsView(insights: sampleInsights(folder)).padding(40).background(Brand.canvas),
                NSSize(width: 980, height: 1060), "insights", folder)
         render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),
-                              snippets: SnippetModel(store: SnippetStore(url: folder.appending(path: "snapshot-snippets.json"))),
-                              insights: InsightsModel(store: InsightsStore(url: folder.appending(path: "snapshot-insights.json"))),
-                              permissions: permissions, settings: SettingsPresenter(), meeting: MeetingModel(url: historyURL)), NSSize(width: 1120, height: 740), "main", folder)
+                              snippets: sampleSnippets(folder), insights: sampleInsights(folder),
+                              permissions: permissions, settings: SettingsPresenter(), meeting: MeetingModel(url: historyURL)), NSSize(width: 1440, height: 780), "main", folder)
         let openSettings = SettingsPresenter()
         openSettings.open()
         render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),

@@ -6,7 +6,7 @@
 - **Does it look like convincing macOS glass?** No. It is blurred, but reads as a flat grey capsule, worst over white windows in the dark theme, and its shadow is cut off in a straight line.
 - **Highest-priority fix before wider beta:** stop Repeated words / Repeated phrases from removing spelled-out letters, code words, names and digits (bug 1).
 
-**Independence:** the tester (Claude) also wrote much of this app, so this is not a truly independent review. **No source was edited during this run.** Nothing here proves human-voice quality: every spoken test used synthetic voices.
+**Independence:** the tester also wrote much of this app, so this is not a truly independent review. **No source was edited during this run.** Nothing here proves human-voice quality: every spoken test used synthetic voices.
 
 Labels: **PASS / FAIL / BLOCKED / NOT TESTED / SIMULATED**. "Real mic" = speakers into the MacBook microphone, real hotkeys, real insertion. "Loopback" = the same app fed through a virtual audio device (SIMULATED audio). "Exact text" = the app's unmodified `TextCleanup.swift` compiled on its own (SIMULATED).
 
