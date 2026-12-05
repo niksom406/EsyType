@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="Documentation/screenshots/readme/logo.png" alt="EsyType logo" width="128">
+</p>
+
 <h1 align="center">EsyType</h1>
 
 <p align="center">
