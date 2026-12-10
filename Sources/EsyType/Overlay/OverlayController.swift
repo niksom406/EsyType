@@ -90,6 +90,7 @@ final class OverlayController {
 
     /// Shows a final state (copied, error) briefly, then hides.
     func finish(_ phase: OverlayModel.Phase, hasOriginal: Bool = false) {
+        if case .error(let message) = phase { ProblemReport.note(message) }
         model.hasOriginal = hasOriginal
         set(phase)
         show()

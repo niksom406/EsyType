@@ -675,3 +675,11 @@ Full results: [ESYTYPE_PRODUCTION_READINESS_REPORT.md](Documentation/ESYTYPE_PRO
 - `UpdateCheck` unit tests: only newer versions (numbers, so 0.10.0 > 0.3.0), a development build never asks, ten bad files offer nothing (including `+1.0.0`, Arabic-Indic digits and a URL), fixed links. **Simulated** (unit). 182/182 pass.
 - Dictation page banner and Settings ▸ About drawn by `--render-snapshots` with a preview version 9.9.9. **Simulated** (render).
 - Installed as 0.3.0 (20261210.1935). `EsyType-0.3.0.dmg` SHA-256 `25323b89feb1302b0fb65f168c7b79d0eae23952268d3a6d4119bd815198e550`. **Real device**.
+
+## Release 0.4.0: Help & contact (ADR-42), 2026-12-10
+
+- `problemLogKeepsFoldersAndDevicesOut`: the home folder (any case) and a device name are replaced, new lines flattened, 50 lines kept, local date stamp. `contactMessageIsCheckedAndShapedLikeTheWebsites`: the website's fields, name split, report appended; nine bad forms refused. **Simulated** (unit). 184/184 pass.
+- Send path against a local HTTP server (scratch harness, `Contact.send(_:to:)`): 200 → sent, the JSON body as above; 400 with `{"message": …}` → "Couldn’t send: Email is invalid"; nothing listening → "Couldn’t send: no connection…". **Simulated** (local server).
+- **Not tested:** a real message to esyai.co.uk. Sending one would email EsyAI, so it needs the owner's go-ahead. Windows 0.10.0 recorded the website accepting its test message with the same fields.
+- Settings ▸ Help & contact and the sidebar entry drawn by `--render-snapshots`. **Simulated** (render).
+- `EsyType-0.4.0.dmg` SHA-256 `10dc0d92165e411ee5ecc26483ef8e202974a91732ad26080824dd12f0130739`; installed as 0.4.0 (20261210.1941). **Real device**.

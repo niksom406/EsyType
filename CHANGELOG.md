@@ -4,6 +4,15 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
+Write to EsyAI from the app, with a problem report you can see first (from Windows 0.10.0).
+
+### Added
+- 2026-12-10 (ADR-42): **Help & contact** (sidebar, and Settings ▸ Help & contact): report a problem, ask a question or suggest an idea. Sent only when you press Send, through the EsyAI website (`esyai.co.uk/api/contact`, the same fields as its own Contact page), to info@esyai.co.uk. The reply comes to the email you give.
+- **Problem report:** EsyType's version, macOS, the chip, memory, speech model, main settings and EsyType's recent error messages. Never dictations, meetings, notes, paths or device names. Included with "Report a problem" if you leave it ticked; **See what is in it** shows it first; **Copy problem report** copies it.
+- EsyType keeps a short local log of its own error messages (`problems.log`, the last 50, readable only by you) for the report: what the pill showed as an error, and meetings that couldn't start or transcribe. Your home folder and audio device names are taken out of each line before it is written. **Delete all EsyType data** deletes it too.
+
 ## [0.3.0] - 2026-12-10
 
 EsyType tells you when a newer version is out, with a Download button. It never installs anything by itself (from Windows 0.9.0).

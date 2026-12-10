@@ -66,7 +66,7 @@
 | **macOS** | 14 Sonoma or later (EsyMeet’s “Others” track needs 14.2 or later) |
 | **Mac** | Apple Silicon or Intel (one universal app) |
 | **Disk** | About 85 MB to 875 MB for the speech model you choose |
-| **Internet** | Only to download the app and a speech model, once |
+| **Internet** | To download the app and a speech model, once; a daily version check you can switch off |
 
 ### 1. Download
 
@@ -220,8 +220,10 @@ Exact sizes and hashes: [MODEL_REGISTRY.md](MODEL_REGISTRY.md).
 Privacy isn’t a setting in EsyType; it’s how the app is built.
 
 - **Your voice stays on your Mac.** Audio is processed in memory and never written to disk.
-- **No account, no analytics, no update checks.** EsyType goes online only to download the speech model you pick
-  (and, for developers who set it up, to read Google Calendar). Dictation never uses the network.
+- **No account, no analytics.** EsyType goes online only to download the speech model you pick, to read the latest
+  version number once a day (you can switch this off in Settings ▸ About), to send a message you write in
+  **Help & contact** when you press Send, and, for developers who set it up, to read Google Calendar. Dictation never
+  uses the network.
 - **Your data is yours.** History, meetings, dictionary, snippets and notes are local files in
   `~/Library/Application Support/EsyType`, readable only by your user account.
 - **Nothing you say is logged.** Transcripts never go into log files.

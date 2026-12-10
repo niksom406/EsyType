@@ -20,7 +20,7 @@ final class MeetingModel {
     private(set) var others = LevelHistory(count: 32)
     /// Pieces recorded but not transcribed yet.
     private(set) var waiting = 0
-    private(set) var problem: String?
+    private(set) var problem: String? { didSet { if let problem { ProblemReport.note(problem) } } }
     /// False before macOS 14.2 or when the system-sound tap couldn't be made.
     private(set) var recordsOthers = true
     private(set) var othersHeard = false

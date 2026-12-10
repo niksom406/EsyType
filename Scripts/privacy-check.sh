@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Privacy checks for the PRD: no network use outside model downloads, the daily update check and the opt-in Google Calendar connection
+# Privacy checks for the PRD: no network use outside model downloads, the daily update check, the Help & contact form and the opt-in Google Calendar connection
 # (ADR-30), no transcripts or whisper output in logs,
 # no audio on disk, private history file. Run with EsyType open; ideally right after a few dictations.
 # Usage: Scripts/privacy-check.sh
@@ -15,8 +15,8 @@ if [[ -n "$PID" ]]; then
 else
   echo "SKIP  EsyType isn't running, so its sockets weren't checked"
 fi
-check "Only ModelStore, the update check and the Google Calendar connection use the network in the source" \
-  '[[ "$(grep -rlE "URLSession|NWConnection|NWListener|CFSocket|URLRequest" Sources | sort | tr "\n" " ")" == "Sources/EsyType/Connections/CalendarConnection.swift Sources/EsyTypeCore/GoogleCalendar.swift Sources/EsyTypeCore/ModelStore.swift Sources/EsyTypeCore/UpdateCheck.swift " ]]'
+check "Only ModelStore, the update check, Help & contact and the Google Calendar connection use the network in the source" \
+  '[[ "$(grep -rlE "URLSession|NWConnection|NWListener|CFSocket|URLRequest" Sources | sort | tr "\n" " ")" == "Sources/EsyType/Connections/CalendarConnection.swift Sources/EsyTypeCore/GoogleCalendar.swift Sources/EsyTypeCore/ModelStore.swift Sources/EsyTypeCore/Support.swift Sources/EsyTypeCore/UpdateCheck.swift " ]]'
 check "AI apps can see calendar events only while sharing is on" \
   '[[ ! -f "$SUPPORT/mcp-calendar.json" || "$(defaults read co.uk.esyai.esytype mcpShareCalendar 2>/dev/null)" == 1 ]]'
 check "The shared calendar file, if any, is readable only by you (0600)" \

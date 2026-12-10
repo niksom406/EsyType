@@ -4,13 +4,13 @@ import SwiftUI
 struct MainWindowView: View {
     /// The sidebar, as in the Windows design: Dictation, EsyMeet, Insights; "Your words"; Settings at the bottom.
     enum Destination: String, CaseIterable, Identifiable {
-        case dictation, meet, insights, history, dictionary, snippets, style, scratchpad, settings
+        case dictation, meet, insights, history, dictionary, snippets, style, scratchpad, help, settings
         var id: Self { self }
 
         static let groups: [(title: String?, items: [Destination])] = [
             (nil, [.dictation, .meet, .insights]),
             ("Your words", [.history, .dictionary, .snippets, .style, .scratchpad]),
-            (nil, [.settings]),
+            (nil, [.help, .settings]),
         ]
 
         var title: String {
@@ -23,6 +23,7 @@ struct MainWindowView: View {
             case .snippets: "Snippets"
             case .style: "Style"
             case .scratchpad: "Scratchpad"
+            case .help: "Help & contact"
             case .settings: "Settings"
             }
         }
@@ -37,6 +38,7 @@ struct MainWindowView: View {
             case .snippets: "text.badge.plus"
             case .style: "textformat"
             case .scratchpad: "square.and.pencil"
+            case .help: "questionmark.circle"
             case .settings: "gearshape"
             }
         }
@@ -63,7 +65,7 @@ struct MainWindowView: View {
             ScrollView {
                 Group {
                     switch selection ?? .dictation {
-                    case .dictation, .settings:
+                    case .dictation, .settings, .help:
                         DictationHome(models: models, permissions: permissions, insights: insights, history: history,
                                       dictionary: dictionary, snippets: snippets) { select($0) }
                     case .meet: EsyMeetPage(meeting: meeting)
@@ -86,7 +88,7 @@ struct MainWindowView: View {
         .accessibilityHidden(settings.isOpen) // Settings is modal: VoiceOver and the keyboard stay in it
         .disabled(settings.isOpen)
         .overlay { settingsPanel }
-        .onAppear { selection = Destination(rawValue: remembered).flatMap { $0 == .settings ? nil : $0 } ?? .dictation }
+        .onAppear { selection = Destination(rawValue: remembered).flatMap { $0 == .settings || $0 == .help ? nil : $0 } ?? .dictation }
     }
 
     /// Settings floats over the window, smaller than it; a click anywhere outside it, or Esc, closes it.
@@ -121,7 +123,7 @@ struct MainWindowView: View {
                 .accessibilityLabel("EsyType").accessibilityAddTraits(.isHeader)
             ForEach(Destination.groups.indices, id: \.self) { index in
                 let group = Destination.groups[index]
-                if group.items == [.settings] { Spacer(minLength: 12) }
+                if group.items.contains(.settings) { Spacer(minLength: 12) }
                 if let title = group.title {
                     Text(title.uppercased()).font(.esy(10.5, .semibold)).tracking(1.2).foregroundStyle(Brand.inkTertiary)
                         .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 8)
@@ -152,7 +154,7 @@ struct MainWindowView: View {
     }
 
     private func navRow(_ item: Destination) -> some View {
-        let on = (selection ?? .dictation) == item && item != .settings
+        let on = (selection ?? .dictation) == item && item != .settings && item != .help
         return Button { select(item) } label: {
             HStack(spacing: 12) {
                 Image(systemName: item.symbol).font(.system(size: 15)).frame(width: 18)
@@ -180,16 +182,18 @@ struct MainWindowView: View {
         snippets.change { $0.deleteAll() }
         notes.deleteAll()
         meeting.deleteAllPast()
+        ProblemLog.shared.clear()
     }
 
     private func select(_ item: Destination) {
         if item == .settings { return settings.open() } // a panel over the page: stay where we were
+        if item == .help { return settings.open(.help) }
         selection = item
         remembered = item.rawValue
     }
 
     private func move(_ step: Int) -> KeyPress.Result {
-        let pages = Destination.allCases.filter { $0 != .settings }
+        let pages = Destination.allCases.filter { $0 != .settings && $0 != .help }
         guard let index = pages.firstIndex(of: selection ?? .dictation) else { return .ignored }
         select(pages[(index + step + pages.count) % pages.count])
         return .handled

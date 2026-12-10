@@ -18,9 +18,15 @@ final class SettingsPresenter {
 /// The Settings panel: a sidebar of sections on the left, the chosen section on the right as large cards of rows.
 struct SettingsView: View {
     enum Pane: String, CaseIterable, Identifiable {
-        case general, shortcuts, recording, speech, models, meetings, privacy, connections, permissions, about
+        case general, shortcuts, recording, speech, models, meetings, privacy, connections, permissions, help, about
         var id: Self { self }
-        var title: String { self == .privacy ? "History & Privacy" : rawValue.capitalized }
+        var title: String {
+            switch self {
+            case .privacy: "History & Privacy"
+            case .help: "Help & contact"
+            default: rawValue.capitalized
+            }
+        }
     }
 
     let permissions: Permissions
@@ -62,6 +68,7 @@ struct SettingsView: View {
         case .privacy: PrivacyTab(history: history, deleteAllData: deleteAllData)
         case .connections: ConnectionsPane(calendar: calendar)
         case .permissions: PermissionsTab(permissions: permissions)
+        case .help: HelpTab()
         case .about: AboutTab()
         }
     }
@@ -69,9 +76,10 @@ struct SettingsView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
             Eyebrow("Settings").padding(.horizontal, 12).padding(.bottom, 8)
-            ForEach(Pane.allCases.filter { $0 != .about }) { row($0) }
+            ForEach(Pane.allCases.filter { $0 != .about && $0 != .help }) { row($0) }
             Rectangle().fill(Brand.hairline).frame(height: 1).padding(.vertical, 12).padding(.horizontal, 6)
             Eyebrow("EsyType").padding(.horizontal, 12).padding(.bottom, 8)
+            row(.help)
             row(.about)
             Spacer()
             VStack(alignment: .leading, spacing: 6) {
@@ -343,7 +351,7 @@ private struct PrivacyTab: View {
         }
         SettingsCard(title: "Delete all EsyType data") {
             VStack(alignment: .leading, spacing: 12) {
-                Text("History, EsyMeet meetings, Insights’ totals, Dictionary, Snippets and Scratchpad notes, from this Mac. Settings and speech models stay.")
+                Text("History, EsyMeet meetings, Insights’ totals, Dictionary, Snippets, Scratchpad notes and the problem log, from this Mac. Settings and speech models stay.")
                     .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
                 PillButton(title: "Delete all EsyType data…", danger: true) { confirmDelete = true }
             }
@@ -545,6 +553,88 @@ struct PermissionRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(granted ? "Allowed" : "Not allowed")
+    }
+}
+
+/// Help & contact (from Windows 0.10.0, ADR-42): write to EsyAI, with the problem report if you choose.
+private struct HelpTab: View {
+    @AppStorage(Pref.userName) private var name = ""
+    @AppStorage("contactEmail") private var email = ""
+    @State private var topic = "problem"
+    @State private var text = ""
+    @State private var attach = true
+    @State private var sending = false
+    @State private var result = ""
+    @State private var report = ProblemReport.text()
+
+    var body: some View {
+        SettingsCard(title: "Contact EsyAI") {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Report a problem, ask a question or suggest an idea. Your message goes to EsyAI (info@esyai.co.uk) through the EsyAI website, and the reply comes to your email. EsyType sends what you write here only when you press Send.")
+                    .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                Picker("What is it about?", selection: $topic) {
+                    ForEach(Contact.topics, id: \.0) { Text($0.1).tag($0.0) }
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+                HStack(spacing: 12) {
+                    TextField("Your name", text: $name).textContentType(.name).accessibilityLabel("Your name")
+                    TextField("Your email", text: $email).textContentType(.emailAddress).accessibilityLabel("Your email")
+                }
+                .textFieldStyle(.roundedBorder)
+                Text(topic == "problem" ? "What happened?" : "Message").font(.esy(13, .medium))
+                TextEditor(text: $text).font(.esy(13)).frame(height: 120).scrollContentBackground(.hidden).padding(6)
+                    .background(Brand.surfaceRaised, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(alignment: .topLeading) {
+                        if text.isEmpty, topic == "problem" {
+                            Text("What were you doing, what did you expect, and what happened instead?")
+                                .font(.esy(13)).foregroundStyle(Brand.inkTertiary).padding(.horizontal, 11).padding(.vertical, 6).allowsHitTesting(false)
+                        }
+                    }
+                    .accessibilityLabel(topic == "problem" ? "What happened?" : "Message")
+                if topic == "problem" { Toggle("Include the problem report (shown below)", isOn: $attach).font(.esy(13)) }
+                HStack(spacing: 12) {
+                    AccentButton(title: sending ? "Sending…" : "Send", enabled: !sending, action: send)
+                    Text(result).font(.esy(12.5)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
+            }
+            .padding(.vertical, 16)
+        }
+        SettingsCard(title: "Problem report") {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("EsyType’s version, macOS, the chip, memory, speech model, main settings and EsyType’s own recent error messages. None of your dictations, meetings, notes, file paths or device names.")
+                    .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                PillButton(title: "Copy problem report") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(report, forType: .string)
+                    result = "Problem report copied."
+                }
+                DisclosureGroup("See what is in it") {
+                    Text(report).font(.esyMono(11.5)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+                }
+                .font(.esy(13))
+            }
+            .padding(.vertical, 16)
+        }
+        .onAppear { report = ProblemReport.text() }
+    }
+
+    private func send() {
+        let message: [String: String]
+        do {
+            message = try Contact.message(name: name, email: email, topic: topic, text: text,
+                                          report: topic == "problem" && attach ? report : nil, version: AboutTab.release)
+        } catch { return result = error.localizedDescription }
+        sending = true
+        result = ""
+        Task {
+            do {
+                try await Contact.send(message)
+                result = "Sent. Thank you: EsyAI will reply to \(email.trimmingCharacters(in: .whitespaces))."
+                text = ""
+            } catch { result = error.localizedDescription }
+            sending = false
+        }
     }
 }
 
