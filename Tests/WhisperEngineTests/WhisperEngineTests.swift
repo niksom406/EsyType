@@ -47,6 +47,24 @@ func promptSpellsTheAppName(model: ModelInfo) async throws {
     #expect(result.text.hasSuffix("."), "the hint must not cost punctuation")
 }
 
+/// Room noise loud enough to pass the meeting speech test, as EsyMeet sends it: no starter sentence, unsure text
+/// dropped (ADR-40). Small wrote text like "よました しょうやく" for such noise. Speech must still come through.
+@Test(arguments: ModelCatalog.all.filter { installedFile($0) != nil })
+func meetingNoiseGivesNoWords(model: ModelInfo) async throws {
+    let engine = try WhisperCppEngine(model: installedFile(model)!)
+    var seed: UInt32 = 1, smooth: Float = 0
+    let noise: [Float] = (0..<160_000).map { _ in // 10 s of fan-like noise around -40 dBFS, the same every run
+        seed = seed &* 1_664_525 &+ 1_013_904_223
+        smooth = 0.97 * smooth + 0.03 * (Float(seed >> 8) / Float(1 << 24) - 0.5) * 0.3
+        return smooth
+    }
+    guard case .working = MicrophoneCheck(noise) else { Issue.record("noise must pass the speech test"); return }
+    let heard = try await engine.transcribe(noise, prompt: "", dropUnsure: true).text
+    #expect(!heard.unicodeScalars.contains { CharacterSet.letters.contains($0) }, "\(model.id) wrote words for noise: \(heard)")
+    let speech = try await engine.transcribe(samples(jfk), dropUnsure: true)
+    #expect(words(speech.text).contains("ask not what your country can do for you"))
+}
+
 /// Benchmark one model per process: `ESYTYPE_BENCH_MODEL=small-q8 Scripts/test.sh --filter benchmark`.
 @Test(.enabled(if: ProcessInfo.processInfo.environment["ESYTYPE_BENCH_MODEL"] != nil))
 func benchmark() async throws {

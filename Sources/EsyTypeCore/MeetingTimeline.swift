@@ -31,7 +31,7 @@ public struct MeetingTimeline: Sendable {
     public init(track: MeetingTrack) { self.track = track }
 
     /// Adds a chunk captured `time` seconds after the meeting started. Returns the pieces it completes;
-    /// pieces with nothing above the level meter's floor are dropped, so silence is never transcribed.
+    /// pieces without speech are dropped, so silence and room noise are never transcribed.
     public mutating func add(_ chunk: [Float], at time: Double) -> [MeetingPiece] {
         let offset = Int((time * Double(Self.rate)).rounded()) - position
         var chunk = chunk[...]
@@ -73,12 +73,14 @@ public struct MeetingTimeline: Sendable {
         }
     }
 
-    /// Removes the first `count` pending samples, as a piece unless they're silent.
+    /// Removes the first `count` pending samples, as a piece only if they hold speech: dictation's test (0.25 s at
+    /// -45 dBFS). Room noise just above silence made Whisper write text in random scripts (ADR-40).
     private mutating func piece(_ count: Int) -> [MeetingPiece] {
         let samples = Array(pending.prefix(count))
         let start = Double(position - pending.count) / Double(Self.rate)
         pending.removeFirst(count)
-        return AudioRecorder.isSilent(samples) ? [] : [MeetingPiece(track: track, start: start, samples: samples)]
+        guard case .working = MicrophoneCheck(samples) else { return [] }
+        return [MeetingPiece(track: track, start: start, samples: samples)]
     }
 
     /// For a piece that reached 30 s without a pause: the end of its quietest 100 ms in the last 5 s,

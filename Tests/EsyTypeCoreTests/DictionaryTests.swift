@@ -125,6 +125,8 @@ private let openAI = DictionaryEntry(spoken: "open ai", replacement: "OpenAI", c
     #expect(engine.hints(language: "hi") == ["EsyType", "OpenAI", "प्रिया"])
     #expect(engine.prompt(language: nil) == TextCleanup.whisperPrompt + " EsyType, OpenAI.")
     #expect(dict([]).prompt(language: nil) == TextCleanup.whisperPrompt)
+    #expect(engine.prompt(language: nil, starter: false) == "EsyType, OpenAI.") // meetings
+    #expect(dict([]).prompt(language: nil, starter: false) == "")
     let many = (0..<50).map { DictionaryEntry(spoken: "word \($0)", replacement: "Word\($0)") }
     #expect(dict(many).hints(language: "en").count == DictionaryEngine.maxHints)
 }

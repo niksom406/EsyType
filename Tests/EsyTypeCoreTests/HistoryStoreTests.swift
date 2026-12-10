@@ -52,3 +52,18 @@ private func temporaryStore() throws -> (HistoryStore, URL) {
     #expect(permissions == 0o600)
     #expect(try await HistoryStore(url: url).entries().map(\.text) == ["kept"])
 }
+
+/// Deleted dictations must not stay readable in the database or its WAL file (Delete, Clear All, Delete All Data).
+@Test func deletedTextIsNotLeftOnDisk() async throws {
+    let (store, url) = try temporaryStore()
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let secret = "zebra-quartz-\(UUID().uuidString)"
+    let entry = try await store.add(text: "one \(secret)", language: "en", durationMs: 1, modelID: "m", appBundleID: nil)
+    try await store.add(text: "two \(secret)", language: "en", durationMs: 1, modelID: "m", appBundleID: nil)
+    try await store.delete(id: entry.id)
+    try await store.deleteAll()
+    for suffix in ["", "-wal"] { // read while the store is still open, as in the running app
+        let bytes = (try? Data(contentsOf: URL(fileURLWithPath: url.path + suffix))) ?? Data()
+        #expect(bytes.range(of: Data(secret.utf8)) == nil, "found in history.sqlite\(suffix)")
+    }
+}

@@ -58,8 +58,10 @@ public struct DictionaryEngine: Sendable {
 
     /// The whole Whisper prompt: the built-in sentence, then the hints as one punctuated sentence
     /// (Whisper copies the prompt's style, and bare words cost full stops, see TextCleanup.whisperPrompt).
-    public func prompt(language: String?) -> String {
+    /// `starter` false leaves the sentence out: on unclear meeting audio Whisper repeats it back (ADR-40).
+    public func prompt(language: String?, starter: Bool = true) -> String {
         let hints = hintsOn ? hints(language: language) : []
-        return hints.isEmpty ? TextCleanup.whisperPrompt : TextCleanup.whisperPrompt + " " + hints.joined(separator: ", ") + "."
+        let sentences = (starter ? [TextCleanup.whisperPrompt] : []) + (hints.isEmpty ? [] : [hints.joined(separator: ", ") + "."])
+        return sentences.joined(separator: " ")
     }
 }

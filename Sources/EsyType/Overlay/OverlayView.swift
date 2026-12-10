@@ -154,16 +154,28 @@ private struct CircleButton<Icon: View>: View {
     }
 }
 
-private struct CapsuleButton: View {
+struct CapsuleButton: View {
     let title: String
     var prominent = false
+    /// 0...1: a countdown filling the button from the left in the wave's colours (prominent buttons; ADR-41).
+    var fill: Double = 0
     let action: () -> Void
+    /// The wave's amber, white and blue, light enough that the dark label stays readable over them.
+    private static let waveFill = LinearGradient(colors: [Brand.markAmber.opacity(0.6), .white, Brand.markBlue.opacity(0.45)],
+                                                 startPoint: .leading, endPoint: .trailing)
 
     var body: some View {
         Button(action: action) {
             Text(title).font(.esy(13, .semibold)).foregroundStyle(prominent ? Brand.canvas : Brand.ink)
                 .padding(.horizontal, 13).frame(height: 32)
-                .background(prominent ? Brand.ink : .white.opacity(0.12), in: Capsule())
+                .background {
+                    if fill > 0 {
+                        // Stretched over the filled part only, so its edge is always the blue and never lost in the white.
+                        GeometryReader { box in Rectangle().fill(Self.waveFill).frame(width: box.size.width * min(1, fill)) }
+                    }
+                }
+                .background(prominent ? Brand.ink : .white.opacity(0.12))
+                .clipShape(Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

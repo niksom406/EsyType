@@ -74,6 +74,14 @@ enum Snapshots {
             for i in 0..<28 { model.levels.append(Float(0.25 + 0.7 * abs(sin(Double(i) * 0.55)))) }
             render(OverlayView(model: model), NSSize(width: 460, height: 96), "overlay-\(index)", folder)
         }
+        render(MeetingPrompt(app: "Zoom", start: {}, dismiss: {}), NSSize(width: 520, height: 100), "meeting-prompt", folder)
+        render(MeetingEndPrompt(why: "No one has spoken for 3 minutes.", seconds: 15, end: {}, keep: {}),
+               NSSize(width: 520, height: 100), "meeting-end-prompt", folder)
+        for fill in [0.2, 0.45, 0.8] {
+            render(CapsuleButton(title: "Stop transcription", prominent: true, fill: fill, action: {}).padding(20)
+                .background(PillGlass.tint).environment(\.colorScheme, .dark), NSSize(width: 220, height: 80),
+                   "meeting-countdown-\(Int(fill * 100))", folder)
+        }
         for pane in SettingsView.Pane.allCases {
             UserDefaults.standard.set(pane.rawValue, forKey: "settingsPane")
             render(SettingsView(permissions: permissions, models: models, history: history, calendar: CalendarConnection()), NSSize(width: 1080, height: 900),

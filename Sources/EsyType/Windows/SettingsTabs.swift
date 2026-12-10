@@ -396,13 +396,18 @@ private struct GlassPreview: View {
                 .padding(.horizontal, 18).frame(height: 46)
                 .background(PillGlass.tint.opacity(glass), in: Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(0.25)))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Meeting detected").font(.esy(13, .semibold))
-                    Text("Zoom is using the microphone. Transcribe it with EsyMeet?").font(.esy(11.5)).foregroundStyle(Brand.inkSecondary)
+                HStack(spacing: 12) {
+                    Text("Meeting detected · Zoom").font(.esy(13, .semibold))
+                    HStack(spacing: 6) {
+                        Text("Start transcription").foregroundStyle(Brand.canvas).padding(.horizontal, 13).frame(height: 32).background(.white, in: Capsule())
+                        Text("Not now").padding(.horizontal, 13).frame(height: 32).background(.white.opacity(0.12), in: Capsule())
+                    }
+                    .font(.esy(13, .semibold))
                 }
-                .padding(.vertical, 12).padding(.horizontal, 16)
-                .background(Brand.surface.opacity(glass), in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.hairline))
+                .foregroundStyle(.white)
+                .padding(.leading, 18).padding(.trailing, 7).frame(height: 46)
+                .background(PillGlass.tint.opacity(glass), in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.25)))
             }
         }
         .frame(height: 170)
@@ -422,12 +427,56 @@ private struct GlassPreview: View {
 private struct MeetingsTab: View {
     @AppStorage(Pref.detectMeetings) private var detect = true
     @AppStorage(Pref.meetingName) private var meetingName = ""
+    @AppStorage(Pref.meetingEndCountdown) private var countdown = 15
+    @AppStorage(Pref.meetingEndAsk) private var askEnd = true
+    @AppStorage(Pref.meetingQuietMinutes) private var quietMinutes = 3
+
+    /// A preset, or 0 for Custom (which starts at 20 s).
+    private var preset: Binding<Int> {
+        Binding(get: { MeetingEndCheck.countdowns.contains(countdown) ? countdown : 0 },
+                set: { countdown = $0 != 0 ? $0 : MeetingEndCheck.countdowns.contains(countdown) ? 20 : countdown })
+    }
 
     var body: some View {
         SettingsCard(title: "Meeting prompt") {
             SettingToggle(title: "Detect meetings",
                           detail: "When Zoom, Teams, FaceTime, Slack or a browser starts using your microphone, EsyType offers to transcribe the meeting. It never records until you press Start.",
                           isOn: $detect)
+        }
+        SettingsCard(title: "When a meeting ends") {
+            SettingToggle(title: "Ask “Meeting finished?”",
+                          detail: "While EsyMeet transcribes, it asks when the call ends or no one has spoken for a while, so a forgotten meeting doesn’t run on.",
+                          isOn: $askEnd)
+            RowDivider()
+            SettingRow(title: "No one speaking for", detail: "Neither you nor the others.") {
+                Picker("No one speaking for", selection: $quietMinutes) {
+                    ForEach(MeetingEndCheck.quietMinutes, id: \.self) { Text($0 == 1 ? "1 minute" : "\($0) minutes").tag($0) }
+                }
+                .fixedSize()
+            }
+            .disabled(!askEnd)
+            RowDivider()
+            SettingRow(title: "End meeting countdown",
+                       detail: "Stop transcription fills up over this countdown and then stops the meeting like the Stop button, unless you choose Not finished.") {
+                HStack(spacing: 8) {
+                    Picker("End meeting countdown", selection: preset) {
+                        ForEach(MeetingEndCheck.countdowns, id: \.self) { Text($0 == 60 ? "1 minute" : "\($0) seconds").tag($0) }
+                        Text("Custom").tag(0)
+                    }
+                    .fixedSize()
+                    if preset.wrappedValue == 0 {
+                        TextField("Seconds", value: $countdown, format: .number).frame(width: 50).multilineTextAlignment(.trailing)
+                            .accessibilityLabel("Custom countdown in seconds")
+                            .onChange(of: countdown) { // typed values stay in range
+                                let range = MeetingEndCheck.countdownRange
+                                countdown = min(max(countdown, range.lowerBound), range.upperBound)
+                            }
+                        Stepper("Custom countdown \(countdown) seconds", value: $countdown, in: MeetingEndCheck.countdownRange, step: 5)
+                            .labelsHidden()
+                    }
+                }
+            }
+            .disabled(!askEnd)
         }
         SettingsCard(title: "Names in transcripts") {
             SettingRow(title: "Your name in meetings", detail: "Kept for meeting transcripts. They still show “You” and “Others” for now.") {

@@ -51,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             guard let dictation = self?.dictation else { throw CancellationError() }
             return try await dictation.transcribeMeetingPiece(samples)
         }
+        meeting.hasModel = { [models] in models.activeModel != nil }
         meeting.onRecording = { [weak item] recording in // red while EsyMeet records
             item?.button?.contentTintColor = recording ? .systemRed : nil
             item?.button?.setAccessibilityLabel(recording ? "EsyType, recording a meeting" : "EsyType")

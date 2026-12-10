@@ -33,6 +33,9 @@ enum Pref {
     static let silenceSeconds = "silenceSeconds"
     static let maxRecordingSeconds = "maxRecordingSeconds" // ADR-17: 20 min default, 30 min hard cap
     static let detectMeetings = "detectMeetings" // ADR-35: ask when a call app starts using the microphone
+    static let meetingEndAsk = "meetingEndAsk" // ask "Meeting finished?" at all (Windows 0.8.0)
+    static let meetingQuietMinutes = "meetingQuietMinutes" // no speech this long → "Meeting finished?"
+    static let meetingEndCountdown = "meetingEndCountdown" // ADR-41: seconds before "Meeting finished?" ends the meeting
     static let overlayGlass = "overlayGlass" // ADR-39: how solid the pill and meeting prompt are, 0.4...1
     static let overlayGlassRecommended = 0.7 // the look the pill's 4.5:1 text contrast was checked at
     static let mcpSharing = "mcpShareCalendar" // ADR-30: AI apps may read upcoming events (off by default)
@@ -50,7 +53,7 @@ enum Pref {
         UserDefaults.standard.register(defaults: [
             modelID: "", language: "", translate: false, verbatim: false, removeFillers: true,
             cleanRepeatedWords: true, cleanRepeatedPhrases: true, cleanPunctuation: true, cleanCapitalisation: true, cleanSpelling: true, suggestWords: true,
-            historyDays: 30, saveSourceApp: true, detectMeetings: true, overlayGlass: overlayGlassRecommended,
+            historyDays: 30, saveSourceApp: true, detectMeetings: true, meetingEndAsk: true, meetingQuietMinutes: 3, meetingEndCountdown: 15, overlayGlass: overlayGlassRecommended,
             holdKey: HoldKey.rightOption.rawValue, toggleShortcut: ToggleShortcut.controlOptionSpace.rawValue,
             doubleTap: true, typingWPM: 40.0, dictionaryHints: false, builtInNames: true, userName: "", meetingName: "", microphoneUID: "", startSound: false, stopSound: false, soundVolume: 0.5,
             noSpeechWarning: true, silenceSeconds: 5, maxRecordingSeconds: 20 * 60, mcpSharing: false, mcpShareDetails: false,

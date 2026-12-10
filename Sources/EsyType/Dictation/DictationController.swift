@@ -187,7 +187,7 @@ final class DictationController {
         }
         self.model = model
         target = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        Self.log.notice("Recording started (\(handsFree ? "hands-free" : "hold", privacy: .public), model \(model.id, privacy: .public), input \(self.recorder.inputDescription, privacy: .public)\(self.recorder.usedFallback ? ", chosen microphone missing" : "", privacy: .public))")
+        Self.log.notice("Recording started (\(handsFree ? "hands-free" : "hold", privacy: .public), model \(model.id, privacy: .public), input \(self.recorder.inputDescription, privacy: .private)\(self.recorder.usedFallback ? ", chosen microphone missing" : "", privacy: .public))")
         overlay.begin(handsFree: handsFree)
         watch(silenceWarning: defaults.bool(forKey: Pref.noSpeechWarning) ? defaults.double(forKey: Pref.silenceSeconds) : nil)
         _ = engine(for: model) // load while the user speaks
@@ -364,7 +364,10 @@ final class DictationController {
         defer { scheduleUnload() }
         let language = UserDefaults.standard.string(forKey: Pref.language).flatMap { $0.isEmpty ? nil : $0 }
         let words = dictionary.engine, cleanup = Pref.cleanupOptions
-        let result = try await engine(for: model).value.transcribe(samples, language: language, prompt: words.prompt(language: language))
+        // No starter sentence and no unsure text: on noise Whisper invents words or repeats the prompt (ADR-40).
+        let result = try await engine(for: model).value.transcribe(samples, language: language,
+                                                                   prompt: words.prompt(language: language, starter: false),
+                                                                   dropUnsure: true)
         let text = words.apply(to: TextCleanup.clean(result.text, options: cleanup, language: result.language), language: result.language).0
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }

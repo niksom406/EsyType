@@ -262,7 +262,7 @@ private struct DictionaryRow: View {
                 IconAction(symbol: "trash", label: "Delete \(entry.spoken)", danger: true, action: delete)
             }
             .opacity(hovering ? 1 : 0.35)
-            Toggle("Enabled", isOn: Binding(get: { entry.enabled }, set: toggle))
+            Toggle("Enabled", isOn: Binding(get: { entry.enabled }, set: { toggle($0) }))
                 .labelsHidden().toggleStyle(.switch).controlSize(.small)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)

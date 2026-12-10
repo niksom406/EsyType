@@ -40,6 +40,7 @@ public actor HistoryStore {
         sqlite3_busy_timeout(db, 5_000) // History and EsyMeet each have a connection: wait for the other's write, don't fail
         try Self.exec(db, """
             PRAGMA journal_mode = WAL;
+            PRAGMA secure_delete = ON;
             CREATE TABLE IF NOT EXISTS entries (
                 id INTEGER PRIMARY KEY,
                 created_at REAL NOT NULL,
@@ -110,6 +111,8 @@ public actor HistoryStore {
         let statement = try prepare(sql, values)
         defer { sqlite3_finalize(statement) }
         guard sqlite3_step(statement) == SQLITE_DONE else { throw HistoryError.sqlite(String(cString: sqlite3_errmsg(db))) }
+        // Deleted or edited text stays readable in the WAL file until it's reset; secure_delete zeroes the database pages.
+        if sql.hasPrefix("DELETE") || sql.hasPrefix("UPDATE") { try? Self.exec(db, "PRAGMA wal_checkpoint(TRUNCATE);") }
     }
 
     private func query(_ sql: String, _ values: [Any?]) throws -> [HistoryEntry] {

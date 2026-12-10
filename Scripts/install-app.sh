@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds EsyType as the next release (0.1.0 → 0.1.1) and installs it in /Applications: quits the installed copy (it
+# Builds EsyType as the next release (0.1.0 → 0.1.1, or the version given: install-app.sh 0.2.0) and installs it in /Applications: quits the installed copy (it
 # finishes any dictation first), moves the old app to the Trash (recoverable, never deleted) and opens the new one.
 # The release number is saved in Support/Info.plist only after a successful install, so a failed run doesn't use one up.
 set -euo pipefail
@@ -13,7 +13,8 @@ running() { pgrep -fl "$EXE" | grep -v -- "--mcp" | grep -q .; }
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Support/Info.plist)
 [[ "$VERSION" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "Support/Info.plist version \"$VERSION\" isn't x.y.z" >&2; exit 1; }
 PARTS=(${(s:.:)VERSION})
-NEXT="$PARTS[1].$PARTS[2].$((PARTS[3] + 1))"
+NEXT=${1:-"$PARTS[1].$PARTS[2].$((PARTS[3] + 1))"}
+[[ "$NEXT" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "Version \"$NEXT\" isn't x.y.z" >&2; exit 1; }
 
 ESYTYPE_VERSION=$NEXT Scripts/build-app.sh release
 

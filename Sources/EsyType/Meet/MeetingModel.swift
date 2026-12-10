@@ -29,6 +29,8 @@ final class MeetingModel {
     /// When recording last started or resumed, and the recorded seconds before that.
     private(set) var since: Date?
     private(set) var banked: Double = 0
+    /// When the last piece with speech was recorded, for "Meeting finished?" (ADR-41).
+    @ObservationIgnored private(set) var lastSpeech: Date?
 
     /// Saved meetings, newest first, matching `search`; `pastTotal` counts them all.
     private(set) var past: [MeetingRecord] = []
@@ -39,6 +41,8 @@ final class MeetingModel {
 
     /// Set by the app: transcribes one piece (DictationController.transcribeMeetingPiece).
     @ObservationIgnored var transcribe: ([Float]) async throws -> String = { _ in "" }
+    /// Set by the app: whether a speech model is installed. Without one, a meeting's audio would be recorded and lost.
+    @ObservationIgnored var hasModel: () -> Bool = { true }
     /// Set by the app: the menu-bar icon turns red while this is true.
     @ObservationIgnored var onRecording: (Bool) -> Void = { _ in }
     @ObservationIgnored private var capture: MeetingCapture?
@@ -89,6 +93,7 @@ final class MeetingModel {
             problem = "Allow the microphone in Settings ▸ Permissions, then start again."
             return
         }
+        guard hasModel() else { problem = MeetingError.noModel.localizedDescription; return }
         lines = []
         startedAt = Date()
         let previous = saving
@@ -97,6 +102,7 @@ final class MeetingModel {
         othersHeard = false
         echoes = 0
         problem = nil
+        lastSpeech = nil
         resume()
     }
 
@@ -107,7 +113,10 @@ final class MeetingModel {
         let offset = banked, pieces = pieces
         capture.onPiece = { piece in
             pieces.yield((piece, offset)) // right away, so the last pieces are queued before shutDown closes the queue
-            Task { @MainActor [weak self] in self?.waiting += 1 } // may land after the worker's -1; the total is right
+            Task { @MainActor [weak self] in // may land after the worker's -1; the total is right
+                self?.waiting += 1
+                self?.lastSpeech = Date() // pieces hold speech (ADR-40)
+            }
         }
         capture.onLevel = { track, level in
             Task { @MainActor [weak self] in self?.level(level, track) }

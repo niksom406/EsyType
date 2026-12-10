@@ -55,8 +55,9 @@ public actor WhisperCppEngine {
     /// `prompt` biases spelling toward words Whisper doesn't know, e.g. "EsyType" (otherwise "EZ type").
     /// `shortWindow` encodes only the clip plus a margin instead of a padded 30 s. Kept for the ADR-29 study only: on the M4
     /// it garbles Turbo and costs Base/Small accuracy, so the app never sets it.
+    /// `dropUnsure` leaves out segments Whisper wrote with low confidence, which on noise is made-up text (ADR-40).
     public func transcribe(_ samples: [Float], language: String? = nil, translate: Bool = false,
-                           prompt: String = "", shortWindow: Bool = false) throws -> Transcript {
+                           prompt: String = "", shortWindow: Bool = false, dropUnsure: Bool = false) throws -> Transcript {
         var params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY)
         // Never print: these would write the transcript to stderr.
         params.print_progress = false
@@ -76,9 +77,22 @@ public actor WhisperCppEngine {
         }
         guard code == 0 else { throw WhisperError.transcriptionFailed(code: code) }
         let text = (0..<whisper_full_n_segments(context))
+            .filter { !dropUnsure || confidence(segment: $0) >= Self.minConfidence }
             .map { String(cString: whisper_full_get_segment_text(context, $0)) }
             .joined()
         return Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines),
                           language: String(cString: whisper_lang_str(whisper_full_lang_id(context))))
+    }
+
+    /// OpenAI Whisper's logprob threshold. Measured on the M4: speech -0.03…-0.14, room noise on Small -2.7…-5.8.
+    static let minConfidence: Float = -1
+
+    /// Mean log-probability of a segment's text tokens (timestamps and other special tokens left out).
+    private func confidence(segment: Int32) -> Float {
+        let eot = whisper_token_eot(context)
+        let logs = (0..<whisper_full_n_tokens(context, segment))
+            .filter { whisper_full_get_token_id(context, segment, $0) < eot }
+            .map { logf(whisper_full_get_token_p(context, segment, $0)) }
+        return logs.isEmpty ? 0 : logs.reduce(0, +) / Float(logs.count)
     }
 }

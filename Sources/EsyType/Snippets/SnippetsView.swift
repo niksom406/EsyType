@@ -223,7 +223,7 @@ private struct SnippetRow: View {
                 IconAction(symbol: "trash", label: "Delete \(snippet.trigger)", danger: true, action: delete)
             }
             .opacity(hovering ? 1 : 0.35)
-            Toggle("Enabled", isOn: Binding(get: { snippet.enabled }, set: toggle)).labelsHidden().toggleStyle(.switch).controlSize(.small)
+            Toggle("Enabled", isOn: Binding(get: { snippet.enabled }, set: { toggle($0) })).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .background(hovering ? Brand.accentSoft.opacity(0.5) : .clear)

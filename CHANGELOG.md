@@ -4,12 +4,28 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+EsyMeet asks “Meeting finished?” and stops by itself, no more gibberish from room noise, and the fixes from the production readiness audit. Published as the GitHub release v0.2.0 with `EsyType-0.2.0.dmg`.
+
+### Added
+- 2026-12-10 (from Windows 0.8.0): **When a meeting ends** in Settings ▸ Meetings: switch “Meeting finished?” off, and choose how long no one speaks before it asks (1, 2, 3, 5 or 10 minutes; 3 by default). The countdown is now in the same card.
+- 2026-12-05 (ADR-41): **"Meeting finished?"** While EsyMeet records, it asks when the call ends or when no one has spoken for 3 minutes. **Stop transcription** fills up over a countdown and then stops the meeting like Stop; **Not finished** carries on. Set the countdown in Settings ▸ Meetings: 5, 10, 15 (default), 30 or 60 seconds, or a custom time. The countdown waits while the pointer is over the card.
+
+### Changed
+- 2026-12-05: the meeting prompts now appear at the top centre of the screen instead of the top right, as one-row pills like the recording pill and the Windows app: **Start transcription** / **Not now**, and **Stop transcription** (fills with the wave's colours as the countdown runs) / **Not finished**. The Settings ▸ General preview shows the new look.
+
 ### Fixed
+- 2026-12-04 (ADR-40): EsyMeet no longer writes gibberish for room noise ("ʻᵕᵕᵕᵕ", random scripts) or repeats "Welcome to EsyType". A meeting piece is transcribed only when it holds speech, text Whisper is unsure of is left out, and meeting pieces are no longer prompted with the app's starter sentence. Dictation is unchanged.
+- 2026-12-03 (production readiness audit): deleted dictations and meetings no longer stay readable in `history.sqlite-wal`. Delete, Clear History, Delete All Data and Keep history trimming now reset the WAL file, and the database zeroes deleted text (`secure_delete`). Text deleted before this version may remain in unused database space until SQLite reuses it.
+- 2026-12-03 (audit, EsyMeet QA M1): EsyMeet won't start without a speech model; it says to download one instead of recording audio it can't transcribe.
+- 2026-12-03 (audit): the microphone's name is no longer written to the system log in readable form; the last dictation's text is no longer kept in memory for Insights; 2 Swift 6 concurrency warnings fixed.
 - 2026-12-03: the release `.sha256` file names just the .dmg (it said `build/EsyType-<version>.dmg`), so `shasum -a 256 -c` works next to the download. Takes effect from the next release.
-- 2026-12-03 (0.1.3): lowering **Pill and prompt glass** now makes the recording pill lighter: its background blur fades too below 70%. Before, only the dark tint on top of the blur changed, so the pill looked the same.
 - 2026-12-02 (EsyMeet QA H1, ADR-38): EsyMeet no longer deletes your own lines as "echoes" when you use the same words as the other side. A line is left out only when its words match **and** the microphone's loudness followed the speakers'. That rules out headphones, a virtual microphone and a reply that repeats the question.
 - 2026-12-02 (EsyMeet QA H2): EsyMeet used about 50% CPU for a whole meeting once the Mac had played any sound. The level meters now redraw at most 10 times a second, only themselves, and not at all during silence. Measured: 2% while silent, 7–11% while the meter moves.
 - 2026-12-02 (EsyMeet QA M5): the microphone prompt, Settings ▸ Permissions and onboarding now say EsyType also listens while transcribing a meeting you started, not only while dictating.
+
+## [0.1.3] - 2026-12-03 and earlier
 
 ### Added
 - 2026-12-02: built-in names also catch **Grok** (“grock”), **OpenRouter** and ChatGPT said quickly (“chagipity”, “chat gippity”). Measured: hinting the correctly capitalised word fixes these far more often than a typed misspelling, so the hint switch on the Dictionary page matters for words like these.
@@ -35,6 +51,7 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 - 2026-11-26: **Google Calendar is listed as planned** in Settings ▸ Connections, with the AI-app cards hidden, until EsyType ships its own Google client. No more Choose Client File…; developers can still place a client file by hand (README).
 
 ### Fixed
+- 2026-12-03 (0.1.3): lowering **Pill and prompt glass** now makes the recording pill lighter: its background blur fades too below 70%. Before, only the dark tint on top of the blur changed, so the pill looked the same.
 - 2026-12-01: Dictionary ▸ “Show the list” opens again: the arrow did nothing.
 - 2026-11-27 (release QA bug 1, ADR-36): dictating into **Chrome** types again instead of "Copied — press ⌘V" when Chrome's accessibility was asleep (a freshly opened Chrome, with no assistive app running). EsyType switches it on when you start recording there and off again when you leave Chrome. Undo Last Dictation (⌃⌘Z) works in Chrome too (2026-12-01).
 - 2026-11-26 (QA Connections H1): if the Google sign-in is gone without Disconnect (Keychain item deleted, or access denied), **sharing with AI apps turns off** and the shared events are deleted, at launch and when Connections opens. Before, the switches stayed on but greyed out and AI apps could still read events with details.

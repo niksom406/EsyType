@@ -47,6 +47,19 @@ private func feed(_ audio: [Float], from start: Double = 0, into timeline: inout
     #expect(timeline.finish().isEmpty)
 }
 
+/// Fan-like noise at about -49 dBFS: above silence, below speech. Small turned it into "ʻᵕᵕᵕᵕ" (ADR-40).
+@Test func roomNoiseIsNeverAPiece() {
+    var seed: UInt32 = 1, smooth: Float = 0
+    let noise: [Float] = (0..<rate * 10).map { _ in
+        seed = seed &* 1_664_525 &+ 1_013_904_223
+        smooth = 0.97 * smooth + 0.03 * (Float(seed >> 8) / Float(1 << 24) - 0.5) * 0.1
+        return smooth
+    }
+    #expect(!AudioRecorder.isSilent(noise)) // the old test let it through
+    var timeline = MeetingTimeline(track: .you)
+    #expect(feed(noise, into: &timeline).isEmpty && timeline.finish().isEmpty)
+}
+
 @Test func endlessSpeechIsCutAtItsQuietestMomentBefore30Seconds() {
     var timeline = MeetingTimeline(track: .others)
     let pieces = feed(tone(27) + quiet(0.1) + tone(13), into: &timeline)

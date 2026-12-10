@@ -2,7 +2,7 @@ import EsyTypeCore
 import Foundation
 import Observation
 
-/// Insights' daily numbers (saved, no text) and the last dictation (memory only) for the Dictation screen.
+/// Insights' daily numbers (saved, no text).
 @MainActor @Observable
 final class InsightsModel {
     struct LastDictation {
@@ -14,7 +14,6 @@ final class InsightsModel {
     }
 
     private(set) var log: InsightsLog
-    private(set) var last: LastDictation?
     @ObservationIgnored private let store: InsightsStore
 
     init(store: InsightsStore = InsightsStore()) {
@@ -24,13 +23,11 @@ final class InsightsModel {
 
     /// Settings ▸ Delete All Data. Clearing History keeps these totals.
     func clear() {
-        last = nil
         log = InsightsLog()
         try? store.save(log)
     }
 
     func record(_ dictation: LastDictation, bundleID: String?) {
-        last = dictation
         log.record(words: InsightsLog.wordCount(dictation.text), spokenMs: Int(dictation.spokenSeconds * 1000),
                    processingMs: Int(dictation.typingSeconds * 1000), bundleID: bundleID, at: Date())
         try? store.save(log) // numbers only; a failed save just means today's numbers aren't kept
