@@ -103,10 +103,11 @@ struct SettingsView: View {
     private func row(_ item: Pane) -> some View {
         let on = pane == item
         return Button { pane = item } label: {
-            Text(item.title).font(.esy(14, on ? .semibold : .regular)).foregroundStyle(on ? .white : Brand.inkSecondary)
+            Text(item.title).font(.esy(14, on ? .medium : .regular)).foregroundStyle(on ? Brand.ink : Brand.inkSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14).frame(height: 38)
-                .background(on ? Brand.accent : .clear, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.horizontal, 14).frame(height: 36)
+                .background(on ? Brand.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Brand.hairline : .clear))
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
@@ -164,7 +165,7 @@ struct SettingToggle: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        SettingRow(title: title, detail: detail) { Toggle(title, isOn: $isOn).toggleStyle(.switch) }
+        SettingRow(title: title, detail: detail) { Toggle(title, isOn: $isOn).toggleStyle(.wave) }
     }
 }
 
@@ -672,7 +673,7 @@ struct AboutTab: View {
             Link("esyai.co.uk", destination: URL(string: "https://esyai.co.uk")!).font(.esy(13))
             Text("Runs on this Mac, with no account. It goes online only to download the speech models you choose, checked before use, to check for updates, and to read Google Calendar if you connect it.")
                 .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
-            Toggle("Check for updates", isOn: $checkUpdates).toggleStyle(.switch).font(.esy(13, .medium)).padding(.top, 4)
+            Toggle("Check for updates", isOn: $checkUpdates).toggleStyle(.waveLabelled).font(.esy(13, .medium)).padding(.top, 4)
             Text("Once a day EsyType reads the latest version number from GitHub and tells you when a newer one is out. It never downloads or installs anything by itself.")
                 .font(.esy(12.5)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {

@@ -68,7 +68,7 @@ struct EsyMeetPage: View {
             Text("Tell everyone you’re transcribing: getting their consent is up to you.")
                 .font(.esy(12.5)).foregroundStyle(Brand.inkTertiary)
             Toggle("Ask to transcribe when a call starts in Zoom, Teams, FaceTime, Slack or a browser", isOn: $detect)
-                .toggleStyle(.switch).controlSize(.small).font(.esy(12.5)).foregroundStyle(Brand.inkSecondary)
+                .toggleStyle(.waveLabelled).controlSize(.small).font(.esy(12.5)).foregroundStyle(Brand.inkSecondary)
                 .accessibilityLabel("Ask to transcribe when a call starts") // the switch itself has no name otherwise
             if meeting.echoes > 0 {
                 Label("The microphone hears your speakers, so \(meeting.echoes == 1 ? "1 repeated line was" : "\(meeting.echoes) repeated lines were") left out. Headphones give a cleaner transcript.",

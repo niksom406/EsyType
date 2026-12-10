@@ -457,6 +457,14 @@ System SQLite, WAL, files `0600`, columns id, created_at, text, language, durati
 - **Downsides:** EsyType now makes a daily request to raw.githubusercontent.com (GitHub sees the Mac's IP address) and can send a message to esyai.co.uk.
 - **Migration:** none; `checkUpdates` defaults to on.
 
+### ADR-43: The Windows 0.11.0 redesign on Mac (2026-12-10)
+
+- **Problem:** EsyType for Windows 0.11.0 replaced violet with black and white lit by the wave (design review "EsyType, redesigned", owner-approved 9 Dec 2026). The Mac still used the Next Generation violet.
+- **Options:** (a) keep violet on Mac; (b) the same tokens in `Brand`, so every page follows; (c) redraw each page.
+- **Choice:** (b), then the pages the review changed: Dictation (greeting with the date, numbers in full with meters), Insights (one strip of four figures with meters, bars in blue and amber with today brightest, "Average"), History (Export menu, quiet Delete all, "Search"), the sidebar (glass selected row, wave-lit icon, glass engine capsule, 240 pt), sentence-case labels, Instrument Serif italic titles (already bundled) and a wave switch. The recording pill and the meeting prompts are unchanged.
+- **Downsides:** the pill-glass and volume sliders and the segmented controls stay native macOS controls (macOS 26 already draws them as Liquid Glass); the slider fill is not the wave. `Brand.accent` now means the black/white primary, so any new violet-era code that put white text on it would be wrong (`Brand.onAccent`).
+- **Migration:** none; colours and fonts only.
+
 ### ADR-9: Optional LLM refinement deferred to Phase 8
 
 - Candidates (to be researched then): llama.cpp with a small instruct model (1–4B, GGUF). This would be a second runtime and a large download, so it's kept out of the MVP. The original transcript is always kept.

@@ -4,6 +4,21 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
+A new look, as in EsyType for Windows 0.11.0 (ADR-43): black and white like esyai.co.uk, lit by the wave. The recording pill and the meeting prompts are unchanged.
+
+### Changed
+- **Black and white, lit by the wave.** Violet is gone. Buttons, menus and text are black and white; the wave's blue and amber mark what is on or counted: switches, the selected page's icon, the Insights chart, the activity grid, the This week bars and new small meters beside your numbers.
+- **Switches** are glass capsules on a blue-to-amber track. The selected sidebar row and Settings section are glass rows instead of solid purple.
+- **Titles in Instrument Serif italic**, the website's display face (already bundled, SIL Open Font License). Labels are in sentence case: no more capital-letter labels.
+- **Dictation** greets you with the date beside it. Numbers are written in full (17,280, not 17k) with a weekly meter, speaking against typing speed, and the streak; then Dictionary words and Snippets.
+- **The page banners** are a dark stage with the wave's blue and amber as soft light, instead of a purple wash, with one italic title.
+- **Insights:** one strip of four figures, each with a meter; words per day as bars in blue and amber with today brightest; "Average" written out.
+- **History:** one Export menu (CSV, JSON), Delete all as quiet red text, and the search field says just "Search".
+- **Sidebar** 240 pt; the engine status is a glass capsule with a soft green dot.
+- README screenshots redrawn from the app.
+
 ## [0.4.0] - 2026-12-10
 
 Write to EsyAI from the app, with a problem report you can see first (from Windows 0.10.0).

@@ -26,13 +26,15 @@ struct InsightsView: View {
                 Text("Your own numbers, worked out on this Mac. They stay even when History is off or trimmed.")
                     .font(.esy(14)).foregroundStyle(Brand.inkTertiary)
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { tiles(all) }
-                Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+            ViewThatFits(in: .horizontal) { // one strip of four figures (Windows 0.11.0), two rows when narrow
+                strip(tileViews(all))
+                VStack(spacing: 0) {
                     let views = tileViews(all)
-                    GridRow { views[0]; views[1] }
-                    GridRow { views[2]; views[3] }
+                    strip(Array(views[0..<2]))
+                    Rectangle().fill(Brand.hairline).frame(height: 1)
+                    strip(Array(views[2..<4]))
                 }
+                .esyGlassCard(cornerRadius: 20, padded: false)
             }
             wordsChart
             ViewThatFits(in: .horizontal) {
@@ -85,26 +87,17 @@ struct InsightsView: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
             Chart {
-                ForEach(days, id: \.date) { day in
-                    AreaMark(x: .value("Day", day.date, unit: .day), y: .value("Words", appeared ? day.words : 0))
-                        .interpolationMethod(.monotone) // smooth, but never above or below a real day
-                        .foregroundStyle(LinearGradient(colors: [Brand.accent.opacity(0.35), Brand.accent.opacity(0.02)],
-                                                        startPoint: .top, endPoint: .bottom))
-                    LineMark(x: .value("Day", day.date, unit: .day), y: .value("Words", appeared ? day.words : 0))
-                        .interpolationMethod(.monotone) // smooth, but never above or below a real day
-                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                        .foregroundStyle(Brand.accentInk)
-                    if range == 7, day.words > 0 {
-                        PointMark(x: .value("Day", day.date, unit: .day), y: .value("Words", appeared ? day.words : 0))
-                            .foregroundStyle(Brand.accentInk).symbolSize(36)
-                    }
+                ForEach(days, id: \.date) { day in // bars in blue and amber, today lit brightest (Windows 0.11.0)
+                    BarMark(x: .value("Day", day.date, unit: .day), y: .value("Words", appeared ? day.words : 0))
+                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3))
+                        .foregroundStyle(Brand.waveBar.opacity(day.date == today ? 1 : 0.62))
                 }
                 if average > 0 {
                     RuleMark(y: .value("Average", appeared ? average : 0))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         .foregroundStyle(Brand.inkTertiary)
                         .annotation(position: .top, alignment: .trailing) {
-                            Text("avg \(Int(average.rounded()))").font(.esy(10.5)).foregroundStyle(Brand.inkTertiary)
+                            Text("Average \(Int(average.rounded()).formatted())").font(.esy(10.5)).foregroundStyle(Brand.inkTertiary)
                         }
                 }
             }
@@ -131,38 +124,65 @@ struct InsightsView: View {
 
     // MARK: Tiles
 
-    @ViewBuilder private func tiles(_ all: InsightsSummary) -> some View {
-        ForEach(Array(tileViews(all).enumerated()), id: \.offset) { $0.element }
+    private func strip(_ views: [AnyView]) -> some View {
+        HStack(spacing: 0) {
+            ForEach(views.indices, id: \.self) { index in
+                if index > 0 { Rectangle().fill(Brand.hairline).frame(width: 1) }
+                views[index]
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .esyGlassCard(cornerRadius: 20, padded: false)
+    }
+
+    /// Two lengths side by side, the first lit by the wave.
+    private func twoBar(_ lit: Double, _ grey: Double) -> some View {
+        GeometryReader { box in
+            let total = max(1, lit + grey), width = box.size.width - 2
+            HStack(spacing: 2) {
+                Capsule().fill(Brand.waveFlat).frame(width: max(4, width * lit / total))
+                Capsule().fill(Brand.accentSoft)
+            }
+        }
+        .frame(height: 6)
     }
 
     private func tileViews(_ all: InsightsSummary) -> [AnyView] {
-        [
-            AnyView(tile(Double(all.words), { Int($0).formatted() }, "Words dictated", all.since.map { "since \(Self.day($0))" } ?? "none yet")),
-            AnyView(tile(Double(all.wordsPerMinute), { "\(Int($0))" }, "Words per minute", "speaking, not typing")),
-            AnyView(tile(all.secondsSaved(typingWPM: typingWPM), { Self.duration($0) }, "Time saved", "at \(Int(typingWPM)) wpm typing") {
+        let days = insights.log.wordsPerDay(count: Self.weeks * 7).map(\.words)
+        let weeks = stride(from: 0, to: days.count, by: 7).map { days[$0..<min($0 + 7, days.count)].reduce(0, +) }
+        let typing = Double(all.words) / max(1, typingWPM) * 60
+        return [
+            AnyView(tile(Double(all.words), { Int($0).formatted() }, "Words dictated", all.since.map { "since \(Self.day($0))" } ?? "none yet",
+                         meter: WaveMeter(values: weeks))),
+            AnyView(tile(Double(all.wordsPerMinute), { "\(Int($0))" }, "Words per minute", "speaking, not typing",
+                         meter: twoBar(Double(all.wordsPerMinute), typingWPM))),
+            AnyView(tile(all.secondsSaved(typingWPM: typingWPM), { Self.duration($0) }, "Time saved", "at \(Int(typingWPM)) wpm typing",
+                         meter: twoBar(typing, all.spokenSeconds)) {
                 Button { showWorking.toggle() } label: { Text("How?").frame(minWidth: 32, minHeight: 32).contentShape(Rectangle()) }.buttonStyle(.plain).font(.esy(12, .semibold)).foregroundStyle(Brand.accentInk)
                     .popover(isPresented: $showWorking) { working(all).padding(16).frame(width: 300) }
             }),
-            AnyView(tile(Double(meetings), { Int($0).formatted() }, "Meetings transcribed", "saved in EsyMeet")),
+            AnyView(tile(Double(meetings), { Int($0).formatted() }, "Meetings transcribed", "saved in EsyMeet",
+                         meter: Capsule().fill(Brand.accentSoft).frame(height: 6))),
         ]
     }
 
-    private func tile(_ value: Double?, _ format: @escaping (Double) -> String, _ label: String, _ note: String) -> some View {
-        tile(value, format, label, note) { EmptyView() }
+    private func tile(_ value: Double?, _ format: @escaping (Double) -> String, _ label: String, _ note: String,
+                      meter: some View) -> some View {
+        tile(value, format, label, note, meter: meter) { EmptyView() }
     }
 
     private func tile(_ value: Double?, _ format: @escaping (Double) -> String, _ label: String, _ note: String,
-                      @ViewBuilder extra: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+                      meter: some View, @ViewBuilder extra: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             CountUp(target: value ?? 0, progress: appeared ? 1 : 0, format: format)
                 .animation(entrance(0, duration: 1.1), value: appeared)
-                .font(.esy(28, .semibold)).monospacedDigit().tracking(-0.3).lineLimit(1).minimumScaleFactor(0.7)
-            Text(label.uppercased()).font(.esy(10.5, .semibold)).tracking(1.1).foregroundStyle(Brand.inkTertiary)
-            HStack(spacing: 6) { Text(note).font(.esy(12)).foregroundStyle(Brand.inkTertiary); extra() }
+                .font(.esy(28, .medium)).monospacedDigit().tracking(-0.3).lineLimit(1).minimumScaleFactor(0.7)
+            meter.padding(.top, 6).padding(.bottom, 8).accessibilityHidden(true)
+            Text(label).font(.esy(13, .medium))
+            HStack(spacing: 6) { Text(note).font(.esy(12.5)).foregroundStyle(Brand.inkTertiary); extra() }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 16).padding(.horizontal, 18)
-        .esyGlassCard(cornerRadius: 16, padded: false)
+        .padding(.vertical, 20).padding(.horizontal, 24)
         .accessibilityElement(children: .combine)
     }
 
@@ -265,9 +285,9 @@ struct InsightsView: View {
                     let words = week[day], isToday = day == weekday
                     VStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 5)
-                            .fill(words < 0 ? Color.clear : isToday ? Brand.accent : Brand.accentSoft)
+                            .fill(words < 0 ? AnyShapeStyle(Color.clear) : AnyShapeStyle(Brand.waveBar.opacity(isToday ? 1 : 0.62)))
                             .overlay(RoundedRectangle(cornerRadius: 5)
-                                .stroke(words < 0 ? Brand.hairline : Brand.accent.opacity(isToday ? 0 : 0.4),
+                                .stroke(words < 0 ? Brand.hairline : .clear,
                                         style: StrokeStyle(lineWidth: 1, dash: words < 0 ? [3] : [])))
                             .frame(height: words <= 0 ? 6 : max(8, 72 * CGFloat(words) / CGFloat(busiest) * (appeared ? 1 : 0.05)))
                             .animation(entrance(0.35 + Double(day) * 0.06), value: appeared)
@@ -293,7 +313,7 @@ struct InsightsView: View {
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(Brand.surfaceRaised)
-                                Capsule().fill(Brand.accent).frame(width: max(6, geo.size.width * share * (appeared ? 1 : 0)))
+                                Capsule().fill(Brand.waveFlat).frame(width: max(6, geo.size.width * share * (appeared ? 1 : 0)))
                                     .animation(entrance(0.5, duration: 0.9), value: appeared)
                             }
                         }

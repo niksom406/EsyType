@@ -18,8 +18,7 @@ struct ScratchpadView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             PageHero("scratchpad", title: "Scratchpad", headline: Text("Think out ") + Text("loud").italic() + Text("."),
-                     message: "Notes that save themselves as you write or dictate. Click in a note, hold your shortcut and speak: the text goes in at the cursor.",
-                     glow: Color(hex: 0x4ADE80)) {
+                     message: "Notes that save themselves as you write or dictate. Click in a note, hold your shortcut and speak: the text goes in at the cursor.") {
                 HeroButton("New note") { newNote() }
                 if let note = notes.selected, !note.text.isEmpty { HeroChip("\(counted(note.words, "word")) in this note") }
             }

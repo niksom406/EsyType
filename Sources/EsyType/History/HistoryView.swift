@@ -33,9 +33,8 @@ struct HistoryView: View {
         let entries = shown
         let groups = Dictionary(grouping: entries) { Calendar.current.startOfDay(for: $0.createdAt) }.sorted { $0.key > $1.key }
         LazyVStack(alignment: .leading, spacing: 18) { // lazy: thousands of dictations build only what's on screen
-            PageHero("history", title: "History", headline: Text("Everything you’ve ") + Text("said").italic() + Text(", kept on this Mac."),
-                     message: "Your dictations, stored only on this Mac for as long as you choose. Audio is never saved.",
-                     glow: Color(hex: 0xA78BFA)) {
+            PageHero("history", title: "History", headline: Text("Everything you’ve said, kept on this Mac"),
+                     message: "Your dictations, stored only on this Mac for as long as you choose. Audio is never saved.") {
                 HeroChip(counted(history.entries.count, "dictation"))
                 HeroChip(counted(history.entries.reduce(0) { $0 + InsightsLog.wordCount($1.text) }, "word"))
                 let missed = history.entries.filter { !$0.inserted }.count
@@ -45,11 +44,16 @@ struct HistoryView: View {
                 Text(summary).font(.esy(14)).foregroundStyle(Brand.inkTertiary)
                 Spacer(minLength: 8)
                 PillButton(title: "Privacy settings", action: openPrivacy)
-                PillButton(title: "CSV", systemImage: "square.and.arrow.up") { export(HistoryExport.csv(history.entries, appName: HistoryRow.appName), "csv") }
-                    .disabled(history.entries.isEmpty)
-                PillButton(title: "JSON", systemImage: "square.and.arrow.up") { export(HistoryExport.json(history.entries, appName: HistoryRow.appName), "json") }
-                    .disabled(history.entries.isEmpty)
-                PillButton(title: "Delete all", danger: true) { confirmClear = true }
+                Menu { // one Export menu, Delete all as quiet red text (Windows 0.11.0)
+                    Button("CSV") { export(HistoryExport.csv(history.entries, appName: HistoryRow.appName), "csv") }
+                    Button("JSON") { export(HistoryExport.json(history.entries, appName: HistoryRow.appName), "json") }
+                } label: {
+                    Label("Export", systemImage: "chevron.down").labelStyle(.titleAndIcon).font(.esy(13, .medium))
+                }
+                .menuStyle(.button).menuIndicator(.hidden).fixedSize()
+                .disabled(history.entries.isEmpty)
+                Button("Delete all") { confirmClear = true }
+                    .buttonStyle(.plain).font(.esy(13, .medium)).foregroundStyle(Brand.recording).padding(.horizontal, 8)
                     .disabled(history.entries.isEmpty && history.search.isEmpty)
             }
             if let status { StatusLine(text: status.text, file: status.file) }
@@ -116,8 +120,8 @@ struct HistoryView: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(Brand.inkTertiary)
-            TextField("Search your dictations", text: $history.search)
-                .textFieldStyle(.plain).font(.esy(14)).accessibilityLabel("Search your dictations")
+            TextField("Search", text: $history.search)
+                .textFieldStyle(.plain).font(.esy(14)).accessibilityLabel("Search")
             if !history.search.isEmpty {
                 Button { history.search = "" } label: { Image(systemName: "xmark.circle.fill").frame(width: 32, height: 32).contentShape(Rectangle()) }
                     .buttonStyle(.plain).foregroundStyle(Brand.inkTertiary).accessibilityLabel("Clear search")
@@ -154,9 +158,9 @@ struct HistoryView: View {
                 Text(title).font(.esy(13, on ? .semibold : .regular))
             }
             .padding(.horizontal, 12).frame(height: 32)
-            .foregroundStyle(on ? Color.white : Brand.inkSecondary)
-            .background(on ? Brand.accent : Brand.surfaceRaised, in: Capsule())
-            .overlay(Capsule().stroke(on ? Color.clear : Brand.hairline))
+            .foregroundStyle(on ? Brand.ink : Brand.inkSecondary)
+            .background(on ? Brand.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Brand.hairlineStrong : Brand.hairline))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

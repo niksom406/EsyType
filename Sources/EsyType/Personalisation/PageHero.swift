@@ -7,19 +7,17 @@ struct PageHero<Actions: View>: View {
     let title: String?
     let headline: Text
     let message: String
-    var glow = Color(hex: 0xDFA164)
     var dismissible = true
     @ViewBuilder let actions: Actions
     @AppStorage private var dismissed: Bool
     @Namespace private var space
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(_ id: String, title: String? = nil, headline: Text, message: String, glow: Color = Color(hex: 0xDFA164),
+    init(_ id: String, title: String? = nil, headline: Text, message: String,
          dismissible: Bool = true, @ViewBuilder actions: () -> Actions) {
         self.title = title
         self.headline = headline
         self.message = message
-        self.glow = glow
         self.dismissible = dismissible
         self.actions = actions()
         _dismissed = AppStorage(wrappedValue: false, "hero.dismissed.\(id)")
@@ -60,23 +58,23 @@ struct PageHero<Actions: View>: View {
     }
 
     private var toggle: some View {
-        Toggle("Show banner", isOn: shown).labelsHidden().toggleStyle(.switch).tint(Brand.accent)
+        Toggle("Show banner", isOn: shown).labelsHidden().toggleStyle(.wave)
             .help(dismissed ? "Show the banner" : "Fold the banner away")
     }
 
     private var background: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x050507), Color(hex: 0x14102A), Color(hex: 0x2A1A3F)],
-                           startPoint: .leading, endPoint: .trailing)
-            RadialGradient(colors: [glow.opacity(0.28), .clear], center: .init(x: 0.8, y: 0.35), startRadius: 0, endRadius: 300)
+            // A recording booth at night (Windows 0.11.0): dark stage, the wave's blue and amber as soft light.
+            LinearGradient(colors: [Color(hex: 0x161618), Color(hex: 0x0B0B0C)], startPoint: .top, endPoint: .bottom)
+            RadialGradient(colors: [Brand.markBlue.opacity(0.28), .clear], center: .init(x: 0.82, y: 0.5), startRadius: 0, endRadius: 260)
+            RadialGradient(colors: [Brand.markAmber.opacity(0.16), .clear], center: .init(x: 0.9, y: 0.3), startRadius: 0, endRadius: 200)
         }
     }
 
     private var card: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
-                // Upright Georgia, so the one emphasised word (.italic()) stands out, like the reference banners.
-                headline.font(.custom("Georgia", size: 34)).tracking(-0.6).fixedSize(horizontal: false, vertical: true)
+                headline.font(.esyDisplay(34)).tracking(-0.3).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text(message).font(.esy(14)).foregroundStyle(.white.opacity(0.75))
                     .fixedSize(horizontal: false, vertical: true)
@@ -218,7 +216,7 @@ struct AccentButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(.esy(14, .semibold)).foregroundStyle(.white)
+            Text(title).font(.esy(14, .semibold)).foregroundStyle(Brand.onAccent)
                 .padding(.horizontal, 20).frame(height: 40)
                 .background(enabled ? Brand.accent : Brand.accent.opacity(0.35), in: Capsule())
         }
@@ -251,7 +249,7 @@ struct SearchField: View {
 struct FieldLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text.uppercased()).font(.esy(10.5, .semibold)).tracking(1.2).foregroundStyle(Brand.inkTertiary) }
+    var body: some View { Text(text).font(.esy(12.5, .medium)).foregroundStyle(Brand.inkTertiary) }
 }
 
 struct RoundedField: View {
@@ -331,7 +329,7 @@ struct SwitchRow: View {
                 }
             }
             Spacer(minLength: 12)
-            Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch)
+            Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.wave)
         }
         .accessibilityElement(children: .combine)
     }

@@ -125,26 +125,28 @@ struct MainWindowView: View {
                 let group = Destination.groups[index]
                 if group.items.contains(.settings) { Spacer(minLength: 12) }
                 if let title = group.title {
-                    Text(title.uppercased()).font(.esy(10.5, .semibold)).tracking(1.2).foregroundStyle(Brand.inkTertiary)
+                    Text(title).font(.esy(12, .medium)).foregroundStyle(Brand.inkTertiary)
                         .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 8)
                         .accessibilityAddTraits(.isHeader)
                 }
                 ForEach(group.items) { item in navRow(item) }
             }
             Button { settings.open(.models) } label: {
+                // The old green pill, refined (Windows 0.11.0): glass capsule, a soft green dot, the text in ink.
                 HStack(spacing: 8) {
-                    Circle().fill(Brand.success).frame(width: 7, height: 7)
-                    Text(engineSummary).font(.esy(12, .medium)).foregroundStyle(Brand.success)
+                    Circle().fill(Brand.success).frame(width: 8, height: 8)
+                        .background(Circle().fill(Brand.success.opacity(0.18)).padding(-3))
+                    Text(engineSummary).font(.esy(12.5)).foregroundStyle(Brand.inkSecondary)
                 }
-                .padding(.horizontal, 12).frame(height: 32)
-                .background(Brand.surfaceRaised, in: Capsule())
+                .padding(.leading, 12).padding(.trailing, 14).frame(height: 32)
+                .esyGlass(in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens Settings, Models")
             .padding(.top, 10).padding(.leading, 4)
         }
         .padding(.top, 40).padding(.horizontal, 12).padding(.bottom, 14) // room for the window buttons
-        .frame(width: 216)
+        .frame(width: 240)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Brand.sidebar.opacity(0.35)) // the window's glass shows through, as on Windows
         .focusable()
@@ -157,9 +159,10 @@ struct MainWindowView: View {
         let on = (selection ?? .dictation) == item && item != .settings && item != .help
         return Button { select(item) } label: {
             HStack(spacing: 12) {
-                Image(systemName: item.symbol).font(.system(size: 15)).frame(width: 18)
-                    .foregroundStyle(on ? Brand.accentInk : Brand.inkSecondary)
-                Text(item.title).font(.esy(14, on ? .semibold : .regular))
+                Image(systemName: item.symbol).font(.system(size: 15, weight: on ? .medium : .regular)).frame(width: 18)
+                    .foregroundStyle(on ? AnyShapeStyle(LinearGradient(colors: [Brand.markAmber, Brand.markMid, Brand.markBlue], startPoint: .top, endPoint: .bottom))
+                                     : AnyShapeStyle(Brand.inkSecondary)) // the selected page's icon, lit by the wave
+                Text(item.title).font(.esy(14, on ? .medium : .regular))
                     .foregroundStyle(on ? Brand.ink : Brand.inkSecondary)
                 Spacer(minLength: 0)
                 if item == .meet, meeting.state == .recording {
@@ -167,8 +170,9 @@ struct MainWindowView: View {
                 }
             }
             .padding(.horizontal, 12)
-            .frame(height: 38)
+            .frame(height: 36)
             .background(on ? Brand.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Brand.hairline : .clear))
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
@@ -227,10 +231,14 @@ private struct DictationHome: View {
     @AppStorage(Pref.holdKey) private var holdKey = HoldKey.rightOption
     @AppStorage(Pref.toggleShortcut) private var toggle = ToggleShortcut.controlOptionSpace
     @AppStorage(Pref.historyDays) private var historyDays = 30
+    @AppStorage(Pref.typingWPM) private var typingWPM = 40.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
-            Text(welcome).font(.esy(30, .semibold)).accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                Text(welcome).font(.esyDisplay(40)).accessibilityAddTraits(.isHeader)
+                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.esy(14)).foregroundStyle(Brand.inkSecondary)
+            }
 
             if let version = Updates.shared.offered {
                 HStack(spacing: 10) {
@@ -297,50 +305,63 @@ private struct DictationHome: View {
 
     /// The shared page banner (no ✕ here: this is home).
     private var hero: some View {
-        PageHero("dictation", headline: Text("Your voice, typed ") + Text("anywhere").italic() + Text("."),
+        PageHero("dictation", headline: Text("Your voice, typed anywhere"),
                  message: shortcutLine, dismissible: false) {
             HeroButton("Set your style") { open(.style) }
         }
     }
 
-    /// Total words, speed and streak; then your words, linking to Dictionary and Snippets.
+    /// Total words, speed and streak, each with a small meter (Windows 0.11.0); then your words.
     private var numbers: some View {
-        let all = insights.log.summary()
+        let all = insights.log.summary(), streak = insights.log.streak()
+        let days = insights.log.wordsPerDay(count: 18 * 7).map(\.words)
+        let weeks = stride(from: 0, to: days.count, by: 7).map { days[$0..<min($0 + 7, days.count)].reduce(0, +) }
         return VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 14) {
-                stat(all.words.formatted(.number.notation(.compactName)), "total words")
-                stat("\(all.wordsPerMinute)", "wpm")
-                stat("\(insights.log.streak())", "day streak")
+            VStack(alignment: .leading, spacing: 0) {
+                stat(all.words.formatted(), "words in total") { WaveMeter(values: weeks) }
+                stat("\(all.wordsPerMinute)", "words per minute") { VersusBars(speaking: all.wordsPerMinute, typing: Int(typingWPM)) }
+                stat("\(streak)", "day streak") { StreakMeter(days: streak) }
             }
-            .padding(26)
+            .padding(.horizontal, 24).padding(.top, 22)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { open(.insights) }
             .accessibilityAddTraits(.isButton)
             .accessibilityHint("Opens Insights")
-            Rectangle().fill(Brand.hairline).frame(height: 1)
             Button { open(.dictionary) } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Your words").font(.esy(18, .semibold))
-                    Text("\(dictionary.dictionary.activeCount) in your dictionary · \(counted(snippets.library.activeCount, "snippet"))")
-                        .font(.esy(13)).foregroundStyle(Brand.inkSecondary)
+                VStack(spacing: 0) {
+                    keyValue("Dictionary words", dictionary.dictionary.activeCount)
+                    keyValue("Snippets", snippets.library.activeCount)
                 }
-                .padding(26)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24).padding(.bottom, 20)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
-        .esyGlassCard(cornerRadius: 18, padded: false)
+        .esyGlassCard(cornerRadius: 20, padded: false)
     }
 
-    private func stat(_ value: String, _ label: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            // The system serif has lining figures; Georgia's old-style 0 reads as the letter "o".
-            Text(value).font(.system(size: 38, design: .serif)).monospacedDigit()
-            Text(label).font(.esy(16)).foregroundStyle(Brand.inkSecondary)
+    private func stat(_ value: String, _ label: String, @ViewBuilder meter: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(value).font(.esy(30, .medium)).monospacedDigit()
+                Text(label).font(.esy(13)).foregroundStyle(Brand.inkSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            meter()
         }
-        .accessibilityElement(children: .combine)
+        .padding(.bottom, 14)
+        .overlay(alignment: .bottom) { Rectangle().fill(Brand.hairline).frame(height: 1) }
+        .padding(.bottom, 14)
+    }
+
+    private func keyValue(_ label: String, _ value: Int) -> some View {
+        HStack {
+            Text(label).foregroundStyle(Brand.inkSecondary)
+            Spacer()
+            Text(value.formatted()).fontWeight(.medium).monospacedDigit()
+        }
+        .font(.esy(13)).padding(.vertical, 5)
     }
 
     /// Recent dictations grouped by day, newest first.

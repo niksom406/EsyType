@@ -61,7 +61,7 @@ struct PrimaryButtonStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .font(.esy(13, .medium))
-                .foregroundStyle(.white)
+                .foregroundStyle(Brand.onAccent)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 34)
                 .background(Brand.accent, in: Capsule())
@@ -153,18 +153,49 @@ struct KeyCap: View {
     }
 }
 
-/// Small uppercase label above a section.
+/// Small label above a section, in sentence case (Windows 0.11.0: no capital-letter labels).
 struct Eyebrow: View {
     let text: String
 
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.esy(10.5, .semibold, relativeTo: .caption))
-            .tracking(1.2)
+        Text(text)
+            .font(.esy(12.5, .medium, relativeTo: .caption))
             .foregroundStyle(Brand.inkTertiary)
     }
+}
+
+/// The Liquid Glass switch from Windows 0.11.0: a glass capsule knob on a blue-to-amber track when on.
+struct WaveSwitchStyle: ToggleStyle {
+    /// Off for switches in rows that already show their title; the label is still read by VoiceOver.
+    var showsLabel = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 10) {
+                if showsLabel { configuration.label }
+                ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                    Capsule().fill(configuration.isOn ? AnyShapeStyle(Brand.waveFlat) : AnyShapeStyle(Brand.accentSoft))
+                        .overlay(Capsule().strokeBorder(configuration.isOn ? Color.black.opacity(0.15) : Brand.hairline))
+                    Capsule().fill(LinearGradient(colors: [.white, Color(hex: 0xEEF0F3)], startPoint: .top, endPoint: .bottom))
+                        .frame(width: 26, height: 20)
+                        .shadow(color: .black.opacity(0.3), radius: 2.5, y: 1)
+                        .padding(3)
+                }
+                .frame(width: 44, height: 26)
+                .animation(.spring(response: 0.25, dampingFraction: 0.8), value: configuration.isOn)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+    }
+}
+
+extension ToggleStyle where Self == WaveSwitchStyle {
+    static var wave: WaveSwitchStyle { WaveSwitchStyle() }
+    static var waveLabelled: WaveSwitchStyle { WaveSwitchStyle(showsLabel: true) }
 }
 
 /// Marks placeholder content in this preview build so it is never mistaken for real data.
@@ -318,5 +349,68 @@ extension View {
     /// A Windows-style glass panel: translucent tint, bright edge, 16 pt corners.
     func esyGlassCard(cornerRadius: CGFloat = 16, padded: Bool = true) -> some View {
         modifier(GlassCard(cornerRadius: cornerRadius, padded: padded))
+    }
+}
+
+// MARK: - Meters (Windows 0.11.0: small meters in the wave's colours beside your numbers)
+
+/// Bars for a run of totals, oldest first, lit by the wave; an empty period is a faint stub.
+struct WaveMeter: View {
+    let values: [Int]
+    var height: CGFloat = 20
+
+    var body: some View {
+        let top = CGFloat(max(1, values.max() ?? 1))
+        Brand.waveBar // one gradient under all the bars, so short bars stay blue
+            .mask {
+                HStack(alignment: .bottom, spacing: 2) {
+                    ForEach(values.indices, id: \.self) { index in
+                        let value = CGFloat(values[index])
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .frame(height: value > 0 ? max(height * 0.12, height * value / top) : height * 0.08)
+                            .opacity(value > 0 ? 1 : 0.3)
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .frame(height: height)
+            .accessibilityHidden(true)
+    }
+}
+
+/// "Speaking 143 / Typing 40": your dictation speed against your typing speed.
+struct VersusBars: View {
+    let speaking: Int
+    let typing: Int
+
+    var body: some View {
+        let top = CGFloat(max(1, speaking, typing))
+        VStack(spacing: 6) {
+            row("Speaking", speaking, Brand.waveFlat, CGFloat(speaking) / top)
+            row("Typing", typing, Brand.accentSoft, CGFloat(typing) / top)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func row(_ label: String, _ value: Int, _ fill: some ShapeStyle, _ share: CGFloat) -> some View {
+        HStack(spacing: 8) {
+            Text(label).frame(width: 56, alignment: .leading)
+            GeometryReader { box in Capsule().fill(fill).frame(width: max(6, box.size.width * share)) }.frame(height: 6)
+            Text("\(value)").fontWeight(.medium).foregroundStyle(Brand.inkSecondary).frame(width: 30, alignment: .trailing)
+        }
+        .font(.esy(11.5)).foregroundStyle(Brand.inkTertiary).monospacedDigit()
+    }
+}
+
+/// Seven short capsules, lit along the wave for each day of the streak (up to a week).
+struct StreakMeter: View {
+    let days: Int
+
+    var body: some View {
+        Brand.waveFlat.mask {
+            HStack(spacing: 3) { ForEach(0..<7, id: \.self) { Capsule().opacity($0 < days ? 1 : 0.15) } }
+        }
+        .frame(height: 6)
+        .accessibilityHidden(true)
     }
 }

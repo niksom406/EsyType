@@ -683,3 +683,10 @@ Full results: [ESYTYPE_PRODUCTION_READINESS_REPORT.md](Documentation/ESYTYPE_PRO
 - **Not tested:** a real message to esyai.co.uk. Sending one would email EsyAI, so it needs the owner's go-ahead. Windows 0.10.0 recorded the website accepting its test message with the same fields.
 - Settings ▸ Help & contact and the sidebar entry drawn by `--render-snapshots`. **Simulated** (render).
 - `EsyType-0.4.0.dmg` SHA-256 `10dc0d92165e411ee5ecc26483ef8e202974a91732ad26080824dd12f0130739`; installed as 0.4.0 (20261210.1941). **Real device**.
+
+## Release 0.5.0: the redesign (ADR-43), 2026-12-10
+
+- Every page, Settings section and onboarding step drawn by `--render-snapshots` in dark and light (throwaway HOME) and looked at: Dictation, Insights, History, Dictionary, Style, Settings ▸ General. Found and fixed during the check: switch titles drawn twice beside rows that already show them; the words meter overlapping its label; field labels still in capitals. **Simulated** (render).
+- Contrast of the new text colours, worked out from the tokens: wave blue text #27669A on white 6.1:1, #8FB3D1 on the dark card about 8:1; black on white and white on black for the primary button. **Simulated** (calculation). VoiceOver on the new switch (read as a switch through `accessibilityRepresentation`): **Unverified**.
+- 184/184 pass. Liquid Glass itself can't be captured offscreen (ADR-11), so the glass rows are seen as their fallback in the renders.
+- Installed as 0.5.0 (20261210.1957); it launched with no errors in the log and ships Instrument Serif. `EsyType-0.5.0.dmg` SHA-256 `de7fe9600ecb81769e81450c0b35e303d625cdc3666af8186ca978c816c75eb2`. **Real device**.

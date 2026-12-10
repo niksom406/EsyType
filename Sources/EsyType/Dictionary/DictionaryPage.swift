@@ -30,8 +30,7 @@ struct DictionaryPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             PageHero("dictionary", title: "Dictionary", headline: Text("EsyType spells the way ") + Text("you").italic() + Text(" do."),
-                     message: "Add names, company jargon and uncommon words once, and they’re spelled right every time you dictate.",
-                     glow: Color(hex: 0x8350E8)) {
+                     message: "Add names, company jargon and uncommon words once, and they’re spelled right every time you dictate.") {
                 HeroButton("Add new word") { kind = .word; termFocused = true }
                 ForEach(examples, id: \.self) { word in HeroChip(word) { query = word } }
             }
@@ -263,7 +262,7 @@ private struct DictionaryRow: View {
             }
             .opacity(hovering ? 1 : 0.35)
             Toggle("Enabled", isOn: Binding(get: { entry.enabled }, set: { toggle($0) }))
-                .labelsHidden().toggleStyle(.switch).controlSize(.small)
+                .labelsHidden().toggleStyle(.wave)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .background(hovering ? Brand.accentSoft.opacity(0.5) : .clear)

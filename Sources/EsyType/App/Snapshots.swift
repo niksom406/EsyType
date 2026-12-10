@@ -47,7 +47,7 @@ enum Snapshots {
             ("page-history", AnyView(HistoryView(history: history))),
         ]
         for (name, page) in pages {
-            render(page.padding(40).background(Brand.canvas), NSSize(width: 980, height: 1500), name, folder)
+            render(page.padding(40).fixedSize(horizontal: false, vertical: true).frame(height: 1500, alignment: .top).clipped().background(Brand.canvas), NSSize(width: 980, height: 1500), name, folder) // from the top, as in the README
         }
         render(InsightsView(insights: sampleInsights(folder)).padding(40).background(Brand.canvas),
                NSSize(width: 980, height: 1060), "insights", folder)

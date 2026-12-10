@@ -23,8 +23,7 @@ struct SnippetsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             PageHero("snippets", title: "Snippets", headline: Text("Say a few words, ") + Text("type").italic() + Text(" the rest."),
-                     message: "Your signature, address, meeting link or standard reply, typed in full when you say its trigger.",
-                     glow: Color(hex: 0x27669A)) {
+                     message: "Your signature, address, meeting link or standard reply, typed in full when you say its trigger.") {
                 HeroButton("New snippet") { triggerFocused = true }
                 HeroChip("my email signature") { trigger = "my email signature"; mode = .anywhere; triggerFocused = true }
                 HeroChip("{date}") { text += "{date}" }
@@ -172,7 +171,7 @@ private struct ModeChoice: View {
         Button { mode = value } label: {
             HStack(spacing: 8) {
                 Image(systemName: mode == value ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(mode == value ? Brand.accent : Brand.inkTertiary)
+                    .foregroundStyle(mode == value ? Brand.accentInk : Brand.inkTertiary)
                 (Text(title).fontWeight(.semibold) + Text(": " + detail).foregroundColor(Brand.inkSecondary)).font(.esy(14))
             }
             .frame(minHeight: 32).contentShape(Rectangle())
@@ -223,7 +222,7 @@ private struct SnippetRow: View {
                 IconAction(symbol: "trash", label: "Delete \(snippet.trigger)", danger: true, action: delete)
             }
             .opacity(hovering ? 1 : 0.35)
-            Toggle("Enabled", isOn: Binding(get: { snippet.enabled }, set: { toggle($0) })).labelsHidden().toggleStyle(.switch).controlSize(.small)
+            Toggle("Enabled", isOn: Binding(get: { snippet.enabled }, set: { toggle($0) })).labelsHidden().toggleStyle(.wave)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .background(hovering ? Brand.accentSoft.opacity(0.5) : .clear)

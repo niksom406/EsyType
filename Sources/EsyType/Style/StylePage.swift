@@ -172,7 +172,7 @@ struct StylePage: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
         }
-        .toggleStyle(.switch)
+        .toggleStyle(.wave)
         .font(.esy(14))
     }
 
@@ -237,7 +237,7 @@ private struct StyleCard: View {
                     Text(style.title).font(.esy(19, .semibold))
                     Spacer()
                     if isDefault {
-                        Text("Other apps").font(.esy(11, .semibold)).foregroundStyle(.white)
+                        Text("Other apps").font(.esy(11, .semibold)).foregroundStyle(Brand.onAccent)
                             .padding(.horizontal, 8).padding(.vertical, 3).background(Brand.accent, in: Capsule())
                     } else if apps > 0 {
                         Text("\(apps) \(apps == 1 ? "app" : "apps")").font(.esy(11, .semibold)).foregroundStyle(Brand.inkSecondary)
