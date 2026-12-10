@@ -4,6 +4,18 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
+A sidebar you can hide, a theme picker with icons and larger glass switches, as in EsyType for Windows after 0.11.0.
+
+### Added
+- **Hide sidebar:** a button beside the wordmark shrinks the sidebar to icons (names as tooltips and for VoiceOver; the engine capsule becomes its green dot). Show sidebar brings it back. Remembered between launches; it slides in 0.26 s, or switches at once with Reduce Motion.
+
+### Changed
+- **Theme picker** with a monitor, moon and sun beside Follow Mac, Dark and Light, and a raised glass chip for the choice (white in light mode), in Settings ▸ General and the welcome guide's "Light or dark?" step.
+- **Switches** are 52 × 30 pt with a 32 × 24 pt glass knob.
+- **Sidebar** labels 15 pt, icons 17 pt, rows 40 pt tall.
+
 ## [0.5.0] - 2026-12-10
 
 A new look, as in EsyType for Windows 0.11.0 (ADR-43): black and white like esyai.co.uk, lit by the wave. The recording pill and the meeting prompts are unchanged.

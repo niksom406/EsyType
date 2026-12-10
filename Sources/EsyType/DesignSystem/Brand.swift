@@ -102,6 +102,7 @@ enum Appearance: String, CaseIterable, Identifiable {
     static let defaultsKey = "appearance"
     var id: Self { self }
     var title: String { self == .system ? "Follow Mac" : rawValue.capitalized }
+    var symbol: String { switch self { case .system: "desktopcomputer"; case .dark: "moon"; case .light: "sun.max" } }
 
     @MainActor static func apply() {
         let value = Appearance(rawValue: UserDefaults.standard.string(forKey: defaultsKey) ?? "") ?? .system

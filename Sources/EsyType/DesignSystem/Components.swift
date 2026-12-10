@@ -179,11 +179,11 @@ struct WaveSwitchStyle: ToggleStyle {
                     Capsule().fill(configuration.isOn ? AnyShapeStyle(Brand.waveFlat) : AnyShapeStyle(Brand.accentSoft))
                         .overlay(Capsule().strokeBorder(configuration.isOn ? Color.black.opacity(0.15) : Brand.hairline))
                     Capsule().fill(LinearGradient(colors: [.white, Color(hex: 0xEEF0F3)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: 26, height: 20)
+                        .frame(width: 32, height: 24)
                         .shadow(color: .black.opacity(0.3), radius: 2.5, y: 1)
                         .padding(3)
                 }
-                .frame(width: 44, height: 26)
+                .frame(width: 52, height: 30)
                 .animation(.spring(response: 0.25, dampingFraction: 0.8), value: configuration.isOn)
             }
             .contentShape(Rectangle())

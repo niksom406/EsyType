@@ -57,6 +57,8 @@ struct MainWindowView: View {
     @State private var selection: Destination?
     @State private var notes = NotesModel()
     @State private var calendar = CalendarConnection()
+    @AppStorage("sidebarCollapsed") private var collapsed = false // Hide sidebar: icons only (Windows, 10 Dec 2026)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
@@ -118,16 +120,34 @@ struct MainWindowView: View {
     /// The Windows sidebar: wordmark, three primary pages, "Your words", Settings at the bottom, engine status.
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("EsyType.").font(.esyDisplay(25)).tracking(-0.25)
-                .padding(.horizontal, 12).padding(.bottom, 18)
-                .accessibilityLabel("EsyType").accessibilityAddTraits(.isHeader)
+            HStack(spacing: 8) {
+                if !collapsed {
+                    Text("EsyType.").font(.esyDisplay(25)).tracking(-0.25).fixedSize()
+                        .accessibilityLabel("EsyType").accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                }
+                Button {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.26)) { collapsed.toggle() }
+                } label: {
+                    Image(systemName: "sidebar.left").font(.system(size: 15)).foregroundStyle(Brand.inkSecondary)
+                        .frame(width: 32, height: 32).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(collapsed ? "Show sidebar" : "Hide sidebar")
+                .accessibilityLabel(collapsed ? "Show sidebar" : "Hide sidebar")
+            }
+            .padding(.leading, collapsed ? 4 : 12).padding(.bottom, 18)
             ForEach(Destination.groups.indices, id: \.self) { index in
                 let group = Destination.groups[index]
                 if group.items.contains(.settings) { Spacer(minLength: 12) }
                 if let title = group.title {
-                    Text(title).font(.esy(12, .medium)).foregroundStyle(Brand.inkTertiary)
-                        .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 8)
-                        .accessibilityAddTraits(.isHeader)
+                    if collapsed {
+                        Rectangle().fill(Brand.hairline).frame(height: 1).padding(.vertical, 12).padding(.horizontal, 8)
+                    } else {
+                        Text(title).font(.esy(12.5, .medium)).foregroundStyle(Brand.inkTertiary)
+                            .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 8)
+                            .accessibilityAddTraits(.isHeader)
+                    }
                 }
                 ForEach(group.items) { item in navRow(item) }
             }
@@ -136,17 +156,20 @@ struct MainWindowView: View {
                 HStack(spacing: 8) {
                     Circle().fill(Brand.success).frame(width: 8, height: 8)
                         .background(Circle().fill(Brand.success.opacity(0.18)).padding(-3))
-                    Text(engineSummary).font(.esy(12.5)).foregroundStyle(Brand.inkSecondary)
+                    if !collapsed { Text(engineSummary).font(.esy(12.5)).foregroundStyle(Brand.inkSecondary).fixedSize() }
                 }
-                .padding(.leading, 12).padding(.trailing, 14).frame(height: 32)
+                .padding(.leading, 12).padding(.trailing, collapsed ? 12 : 14).frame(height: 32)
                 .esyGlass(in: Capsule())
             }
             .buttonStyle(.plain)
+            .help(engineSummary)
+            .accessibilityLabel(engineSummary)
             .accessibilityHint("Opens Settings, Models")
             .padding(.top, 10).padding(.leading, 4)
         }
         .padding(.top, 40).padding(.horizontal, 12).padding(.bottom, 14) // room for the window buttons
-        .frame(width: 240)
+        .frame(width: collapsed ? 76 : 240)
+        .clipped()
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Brand.sidebar.opacity(0.35)) // the window's glass shows through, as on Windows
         .focusable()
@@ -159,23 +182,27 @@ struct MainWindowView: View {
         let on = (selection ?? .dictation) == item && item != .settings && item != .help
         return Button { select(item) } label: {
             HStack(spacing: 12) {
-                Image(systemName: item.symbol).font(.system(size: 15, weight: on ? .medium : .regular)).frame(width: 18)
+                Image(systemName: item.symbol).font(.system(size: 17, weight: on ? .medium : .regular)).frame(width: 20)
                     .foregroundStyle(on ? AnyShapeStyle(LinearGradient(colors: [Brand.markAmber, Brand.markMid, Brand.markBlue], startPoint: .top, endPoint: .bottom))
                                      : AnyShapeStyle(Brand.inkSecondary)) // the selected page's icon, lit by the wave
-                Text(item.title).font(.esy(14, on ? .medium : .regular))
-                    .foregroundStyle(on ? Brand.ink : Brand.inkSecondary)
-                Spacer(minLength: 0)
+                if !collapsed {
+                    Text(item.title).font(.esy(15, on ? .medium : .regular)).fixedSize()
+                        .foregroundStyle(on ? Brand.ink : Brand.inkSecondary)
+                    Spacer(minLength: 0)
+                }
                 if item == .meet, meeting.state == .recording {
                     Circle().fill(Brand.recording).frame(width: 8, height: 8).accessibilityLabel("recording")
                 }
             }
             .padding(.horizontal, 12)
-            .frame(height: 36)
+            .frame(height: 40)
             .background(on ? Brand.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Brand.hairline : .clear))
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
+        .help(collapsed ? item.title : "")
+        .accessibilityLabel(item.title)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

@@ -54,6 +54,11 @@ enum Snapshots {
         render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),
                               snippets: sampleSnippets(folder), insights: sampleInsights(folder),
                               permissions: permissions, settings: SettingsPresenter(), meeting: MeetingModel(url: historyURL)), NSSize(width: 1440, height: 780), "main", folder)
+        UserDefaults.standard.set(true, forKey: "sidebarCollapsed") // run with a throwaway HOME: never the user's settings
+        render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),
+                              snippets: sampleSnippets(folder), insights: sampleInsights(folder),
+                              permissions: permissions, settings: SettingsPresenter(), meeting: MeetingModel(url: historyURL)), NSSize(width: 1440, height: 780), "main-collapsed", folder)
+        UserDefaults.standard.set(false, forKey: "sidebarCollapsed")
         Updates.shared.preview("9.9.9")
         render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),
                               snippets: sampleSnippets(folder), insights: sampleInsights(folder),

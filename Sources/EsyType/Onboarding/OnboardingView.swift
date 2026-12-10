@@ -86,11 +86,8 @@ struct OnboardingView: View {
             StepLayout(title: "Light or dark?",
                        message: "Follow Mac switches with your macOS setting. Your choice is kept after a restart, and you can change it in Settings.",
                        back: back) {
-                Picker("Appearance", selection: $appearance) {
-                    ForEach(Appearance.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented).labelsHidden()
-                .onChange(of: appearance) { Appearance.apply() }
+                Segmented(selection: $appearance, options: Appearance.allCases.map { ($0, $0.title) }, symbols: Appearance.allCases.map(\.symbol))
+                    .onChange(of: appearance) { Appearance.apply() }
             } actions: {
                 Button("Continue", action: next).buttonStyle(PrimaryButtonStyle())
             }

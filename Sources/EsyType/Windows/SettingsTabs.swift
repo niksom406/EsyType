@@ -181,7 +181,7 @@ private struct GeneralTab: View {
     var body: some View {
         SettingsCard(title: "Appearance") {
             VStack(alignment: .leading, spacing: 12) {
-                Segmented(selection: $appearance, options: Appearance.allCases.map { ($0, $0.title) })
+                Segmented(selection: $appearance, options: Appearance.allCases.map { ($0, $0.title) }, symbols: Appearance.allCases.map(\.symbol))
                     .accessibilityElement(children: .contain).accessibilityLabel("Appearance")
                 Text("Follow Mac switches with your Mac’s light and dark mode.")
                     .font(.esy(12.5)).foregroundStyle(Brand.inkSecondary)

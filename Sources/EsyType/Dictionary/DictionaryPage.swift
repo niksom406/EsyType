@@ -299,16 +299,24 @@ struct IconAction: View {
 struct Segmented<Value: Hashable>: View {
     @Binding var selection: Value
     let options: [(Value, String)]
+    /// SF Symbols beside the titles, in the same order (the theme picker's monitor, moon and sun).
+    var symbols: [String] = []
 
     var body: some View {
         HStack(spacing: 4) {
-            ForEach(options, id: \.0) { value, title in
-                let on = selection == value
+            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                let (value, title) = option, on = selection == value
                 Button { withAnimation(.easeInOut(duration: 0.18)) { selection = value } } label: {
-                    Text(title).font(.esy(14, on ? .semibold : .regular)).foregroundStyle(on ? Brand.ink : Brand.inkSecondary)
-                        .padding(.horizontal, 18).frame(height: 36)
-                        .background(on ? Brand.surface : .clear, in: Capsule())
-                        .shadow(color: .black.opacity(on ? 0.12 : 0), radius: 3, y: 1)
+                    HStack(spacing: 6) {
+                        if index < symbols.count { Image(systemName: symbols[index]).font(.system(size: 13)).accessibilityHidden(true) }
+                        Text(title).font(.esy(14, on ? .medium : .regular))
+                    }
+                    .foregroundStyle(on ? Brand.ink : Brand.inkSecondary)
+                        .padding(.horizontal, 16).frame(height: 36)
+                        // a raised glass chip: white in light mode, frosted white in dark
+                        .background(on ? Color(light: 0xFFFFFF, dark: 0xFFFFFF, darkAlpha: 0.16) : .clear, in: Capsule())
+                        .overlay(Capsule().stroke(on ? Color(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.08, darkAlpha: 0.14) : .clear))
+                        .shadow(color: .black.opacity(on ? 0.15 : 0), radius: 4, y: 2)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])

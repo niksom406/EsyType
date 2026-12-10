@@ -690,3 +690,9 @@ Full results: [ESYTYPE_PRODUCTION_READINESS_REPORT.md](Documentation/ESYTYPE_PRO
 - Contrast of the new text colours, worked out from the tokens: wave blue text #27669A on white 6.1:1, #8FB3D1 on the dark card about 8:1; black on white and white on black for the primary button. **Simulated** (calculation). VoiceOver on the new switch (read as a switch through `accessibilityRepresentation`): **Unverified**.
 - 184/184 pass. Liquid Glass itself can't be captured offscreen (ADR-11), so the glass rows are seen as their fallback in the renders.
 - Installed as 0.5.0 (20261210.1957); it launched with no errors in the log and ships Instrument Serif. `EsyType-0.5.0.dmg` SHA-256 `de7fe9600ecb81769e81450c0b35e303d625cdc3666af8186ca978c816c75eb2`. **Real device**.
+
+## Release 0.6.0: sidebar, theme picker, switches, 2026-12-10
+
+- Main window with the sidebar shown and hidden, Settings ▸ General (light) and the welcome guide's appearance step drawn by `--render-snapshots` (throwaway HOME; `sidebarCollapsed` set only there). **Simulated** (render). The slide animation and the tooltips in the running app: **Unverified**.
+- 184/184 pass.
+- Installed as 0.6.0 (20261210.2002); it launched. `EsyType-0.6.0.dmg` SHA-256 `5149752bd7b5ac5fef29bbc9505b973a9e63120a18c2617c082d947d39c0fe93`. **Real device**.
