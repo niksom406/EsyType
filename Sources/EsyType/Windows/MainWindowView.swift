@@ -228,6 +228,17 @@ private struct DictationHome: View {
         VStack(alignment: .leading, spacing: 26) {
             Text(welcome).font(.esy(30, .semibold)).accessibilityAddTraits(.isHeader)
 
+            if let version = Updates.shared.offered {
+                HStack(spacing: 10) {
+                    Text("EsyType \(version) is available").font(.esy(14, .semibold))
+                    Spacer()
+                    PillButton(title: "What’s new") { Updates.shared.whatsNew() }
+                    PillButton(title: "Not now") { Updates.shared.dismiss() }
+                    AccentButton(title: "Download") { Updates.shared.download() }
+                }
+                .esyCard()
+            }
+
             // Permissions are tied to the app's signature, so they can silently go missing after an update.
             let needsHold = holdKey != .off && !permissions.inputMonitoring
             if permissions.microphone != .allowed || !permissions.accessibility || needsHold {

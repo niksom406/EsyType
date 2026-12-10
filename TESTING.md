@@ -669,3 +669,9 @@ Full results: [ESYTYPE_PRODUCTION_READINESS_REPORT.md](Documentation/ESYTYPE_PRO
 - Settings ▸ Meetings drawn by `--render-snapshots` (throwaway HOME): the switch, "No one speaking for" (3 minutes) and the countdown in one card. **Simulated** (render). The switch turning the question off in a real meeting: **Unverified**.
 - Full run: 179/179 pass; release build universal (x86_64, arm64). Installed in /Applications as 0.2.0 (20261210.1929); it launched with no errors in the log. **Real device**.
 - `EsyType-0.2.0.dmg` SHA-256 `b8e3f5a7e0d327eb5c2c61c93cff7777012f03735e0779267d3eb2fe7bf684b3`, `hdiutil verify` ok.
+
+## Release 0.3.0: update notification (ADR-42), 2026-12-10
+
+- `UpdateCheck` unit tests: only newer versions (numbers, so 0.10.0 > 0.3.0), a development build never asks, ten bad files offer nothing (including `+1.0.0`, Arabic-Indic digits and a URL), fixed links. **Simulated** (unit). 182/182 pass.
+- Dictation page banner and Settings ▸ About drawn by `--render-snapshots` with a preview version 9.9.9. **Simulated** (render).
+- Installed as 0.3.0 (20261210.1935). `EsyType-0.3.0.dmg` SHA-256 `25323b89feb1302b0fb65f168c7b79d0eae23952268d3a6d4119bd815198e550`. **Real device**.

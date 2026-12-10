@@ -337,7 +337,7 @@ private struct PrivacyTab: View {
             }
         }
         SettingsCard(title: "Internet use") {
-            Text("EsyType connects to the internet only to download a speech model you choose: one file from huggingface.co/ggerganov/whisper.cpp at a fixed version, checked by its SHA-256 fingerprint before it is used, and, if you connect Google Calendar, to read your upcoming events. Nothing you say or write is sent anywhere. No account, no analytics, no update checks.")
+            Text("EsyType connects to the internet only to download a speech model you choose: one file from huggingface.co/ggerganov/whisper.cpp at a fixed version, checked by its SHA-256 fingerprint before it is used; once a day to read the latest version number from GitHub, if Check for updates is on (About); and, if you connect Google Calendar, to read your upcoming events. Nothing you say or write is sent anywhere. No account, no analytics.")
                 .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 14)
         }
@@ -549,6 +549,7 @@ struct PermissionRow: View {
 }
 
 struct AboutTab: View {
+    @AppStorage(Pref.checkUpdates) private var checkUpdates = true
     /// Licence texts shipped in the app bundle (Scripts/build-app.sh copies them).
     private static let acknowledgements: String = {
         let notices = [("whisper.cpp, the speech engine", "Licences", "whisper.cpp-LICENSE"),
@@ -579,8 +580,16 @@ struct AboutTab: View {
             Text("Version \(Self.version) · Beta").font(.esy(13, .semibold))
             Text("Private voice typing by EsyAI. Make Life Esy.").font(.esy(13, .semibold))
             Link("esyai.co.uk", destination: URL(string: "https://esyai.co.uk")!).font(.esy(13))
-            Text("Runs on this Mac, with no account. It goes online only to download the speech models you choose, checked before use, and to read Google Calendar if you connect it.")
+            Text("Runs on this Mac, with no account. It goes online only to download the speech models you choose, checked before use, to check for updates, and to read Google Calendar if you connect it.")
                 .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
+            Toggle("Check for updates", isOn: $checkUpdates).toggleStyle(.switch).font(.esy(13, .medium)).padding(.top, 4)
+            Text("Once a day EsyType reads the latest version number from GitHub and tells you when a newer one is out. It never downloads or installs anything by itself.")
+                .font(.esy(12.5)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                PillButton(title: "Check now") { Task { await Updates.shared.checkNow() } }
+                Text(Updates.shared.status).font(.esy(12.5)).foregroundStyle(Brand.inkSecondary)
+                if Updates.shared.latest != nil { PillButton(title: "Download") { Updates.shared.download() } }
+            }
             PillButton(title: "Run setup again") { (NSApp.delegate as? AppDelegate)?.openOnboarding() }
                 .padding(.top, 4)
             Text("Walks through the first-run steps with your current choices. Nothing is deleted or reset.")

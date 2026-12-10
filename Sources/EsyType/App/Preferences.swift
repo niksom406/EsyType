@@ -38,6 +38,8 @@ enum Pref {
     static let meetingEndCountdown = "meetingEndCountdown" // ADR-41: seconds before "Meeting finished?" ends the meeting
     static let overlayGlass = "overlayGlass" // ADR-39: how solid the pill and meeting prompt are, 0.4...1
     static let overlayGlassRecommended = 0.7 // the look the pill's 4.5:1 text contrast was checked at
+    static let checkUpdates = "checkUpdates" // daily look at download/latest.json (owner, 10 Dec 2026: on by default)
+    static let updateDismissed = "updateDismissed" // the version you chose Not now for
     static let mcpSharing = "mcpShareCalendar" // ADR-30: AI apps may read upcoming events (off by default)
     static let mcpShareDetails = "mcpShareCalendarDetails" // location, notes, attendees, links (off by default)
 
@@ -56,7 +58,7 @@ enum Pref {
             historyDays: 30, saveSourceApp: true, detectMeetings: true, meetingEndAsk: true, meetingQuietMinutes: 3, meetingEndCountdown: 15, overlayGlass: overlayGlassRecommended,
             holdKey: HoldKey.rightOption.rawValue, toggleShortcut: ToggleShortcut.controlOptionSpace.rawValue,
             doubleTap: true, typingWPM: 40.0, dictionaryHints: false, builtInNames: true, userName: "", meetingName: "", microphoneUID: "", startSound: false, stopSound: false, soundVolume: 0.5,
-            noSpeechWarning: true, silenceSeconds: 5, maxRecordingSeconds: 20 * 60, mcpSharing: false, mcpShareDetails: false,
+            noSpeechWarning: true, silenceSeconds: 5, maxRecordingSeconds: 20 * 60, mcpSharing: false, mcpShareDetails: false, checkUpdates: true,
         ])
     }
 }

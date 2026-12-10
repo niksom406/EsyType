@@ -230,7 +230,9 @@ Privacy isn’t a setting in EsyType; it’s how the app is built.
 
 ## Updating and uninstalling
 
-**Update:** EsyType doesn’t check for updates itself, so it never phones home. To update, download the new .dmg from
+**Update:** once a day EsyType reads the latest version number from this repository and, when a newer one is out,
+shows **Download** on the Dictation page and in the menu-bar menu (switch it off in **Settings ▸ About**). It never
+downloads or installs anything by itself. To update, download the new .dmg from
 [Releases](https://github.com/niksom406/EsyType/releases/latest) and drag it into Applications, replacing the old
 copy. Your history, dictionary and settings are kept. macOS may ask for Accessibility and Input Monitoring again,
 because those permissions are tied to each build. Tip: click **Watch ▸ Custom ▸ Releases** on this repository to hear

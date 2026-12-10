@@ -449,6 +449,14 @@ System SQLite, WAL, files `0600`, columns id, created_at, text, language, durati
 - **Downsides:** a call app that lets go of the microphone while you're only muted would trigger the call-ended question. Long silent stretches (a silent screen share) get asked after 3 minutes. Someone away from the Mac can't stop a wrong countdown; it ends the meeting, which keeps the transcript so far. Paused meetings are never asked. The 3 minutes isn't a setting.
 - **Migration:** none; a missing `meetingEndCountdown` means 15 s.
 
+### ADR-42: Update check and Help & contact use the network (2026-12-10)
+
+- **Problem:** EsyType for Windows tells people when a new version is out (0.9.0) and lets them write to EsyAI from the app (0.10.0). The Mac rule was "network only for model downloads".
+- **Options:** (a) no update check, contact through Mail; (b) as on Windows: a daily read of `download/latest.json` from GitHub and a contact form posted to esyai.co.uk.
+- **Choice:** (b), owner decision 10 Dec 2026. The update check is on by default with a switch in About; it reads only a version number, links are built from a fixed address, and nothing is downloaded or installed by itself. The contact message is sent only when you press Send, with the problem report only if you include it and after you have seen it.
+- **Downsides:** EsyType now makes a daily request to raw.githubusercontent.com (GitHub sees the Mac's IP address) and can send a message to esyai.co.uk.
+- **Migration:** none; `checkUpdates` defaults to on.
+
 ### ADR-9: Optional LLM refinement deferred to Phase 8
 
 - Candidates (to be researched then): llama.cpp with a small instruct model (1–4B, GGUF). This would be a second runtime and a large download, so it's kept out of the MVP. The original transcript is always kept.

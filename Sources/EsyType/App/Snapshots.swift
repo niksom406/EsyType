@@ -54,6 +54,10 @@ enum Snapshots {
         render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),
                               snippets: sampleSnippets(folder), insights: sampleInsights(folder),
                               permissions: permissions, settings: SettingsPresenter(), meeting: MeetingModel(url: historyURL)), NSSize(width: 1440, height: 780), "main", folder)
+        Updates.shared.preview("9.9.9")
+        render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),
+                              snippets: sampleSnippets(folder), insights: sampleInsights(folder),
+                              permissions: permissions, settings: SettingsPresenter(), meeting: MeetingModel(url: historyURL)), NSSize(width: 1440, height: 780), "main-update", folder)
         let openSettings = SettingsPresenter()
         openSettings.open()
         render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),

@@ -4,6 +4,17 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+EsyType tells you when a newer version is out, with a Download button. It never installs anything by itself (from Windows 0.9.0).
+
+### Added
+- 2026-12-10 (ADR-42): **Update notification.** About a minute after launch, then once a day, EsyType reads `download/latest.json` (a version number only) from the GitHub repository. When a newer version is out: **Dictation page** banner "EsyType 0.x is available" with **Download** (opens the .dmg link in your browser), **What's new** (the release page) and **Not now** (hidden until the next version); **menu-bar menu** "Download EsyType 0.x". Offline or a bad file: nothing is shown and it tries again the next day.
+- **Settings ▸ About:** a **Check for updates** switch (on by default, owner decision) and **Check now**.
+
+### Changed
+- Settings ▸ History & Privacy ▸ Internet use, About and the README say EsyType checks for updates. `Scripts/privacy-check.sh` allows `UpdateCheck.swift` to use the network.
+
 ## [0.2.0] - 2026-12-10
 
 EsyMeet asks “Meeting finished?” and stops by itself, no more gibberish from room noise, and the fixes from the production readiness audit. Published as the GitHub release v0.2.0 with `EsyType-0.2.0.dmg`.

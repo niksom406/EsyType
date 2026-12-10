@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private lazy var windows = WindowController(permissions: permissions, models: models, history: history, dictionary: dictionary,
                                                      snippets: snippets, insights: insights, meeting: meeting)
     private lazy var modelItem = disabled("No speech model installed")
+    private lazy var updateItem = item("Download EsyType", #selector(downloadUpdate))
     private var dictation: DictationController?
     private var statusItem: NSStatusItem?
     private var detector: MeetingDetector?
@@ -61,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             self?.windows.show(.main)
         }
         detector?.start()
+        Updates.shared.start()
         NSApp.mainMenu = makeMainMenu()
 
         if !UserDefaults.standard.bool(forKey: Self.onboardingDoneKey) {
@@ -96,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let menu = NSMenu()
         menu.addItem(disabled("EsyType \(AboutTab.version) · Beta"))
         menu.addItem(modelItem)
+        menu.addItem(updateItem)
         menu.delegate = self
         menu.addItem(.separator())
 
@@ -161,9 +164,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         modelItem.title = models.activeModel.map { "Model: \($0.name) · \($0.quantisation)" } ?? "No speech model installed"
+        updateItem.isHidden = Updates.shared.latest == nil
+        updateItem.title = "Download EsyType \(Updates.shared.latest ?? "")"
     }
 
     @objc private func toggleDictation() { dictation?.toggle() }
+    @objc private func downloadUpdate() { Updates.shared.download() }
     @objc private func pasteLast() { dictation?.pasteLast() }
     @objc private func undoLast() { dictation?.undoLast() }
 
