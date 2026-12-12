@@ -307,12 +307,9 @@ private struct DictationHome: View {
                 }
             }
 
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 22) {
-                    hero
-                    numbers.frame(width: 280)
-                }
-                VStack(alignment: .leading, spacing: 22) { hero; numbers }
+            HStack(alignment: .top, spacing: 22) { // the numbers stay on the right at every window size
+                hero
+                numbers.frame(width: 280)
             }
             recent
         }

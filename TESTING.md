@@ -705,3 +705,8 @@ Full results: [ESYTYPE_PRODUCTION_READINESS_REPORT.md](Documentation/ESYTYPE_PRO
 - Dictation page with program names and logos in the running app: **Real device**. Glow, History filters, Insights week list and average, Style names: `--render-snapshots` (throwaway HOME), dark and light. **Simulated** (render).
 - 184/184 pass.
 - Installed as 0.7.0 (20261212.0310); it launched. `EsyType-0.7.0.dmg` SHA-256 `0951b15896764cb785af98ae5eb47adb76d1745de9ba00df322b1e7cbf03c26d`. **Real device**.
+
+## Dictation page numbers on the right at narrow widths, 2026-12-12
+
+- `--render-snapshots` now also draws the main window at 930 and 860 pt wide (throwaway HOME): numbers on the right, banner without its wave. **Simulated** (render). Installed locally as 0.7.1 (20261212.1333); the live window (on another Space) showed the same layout. **Real device**.
+- `EsyType-0.7.1.dmg` SHA-256 `3b4bf3eced632fa3ca7789864833fea3ac4d275f3ad9487c0b57b4ba2a28a80a`. **Real device**.

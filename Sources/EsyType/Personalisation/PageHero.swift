@@ -71,19 +71,24 @@ struct PageHero<Actions: View>: View {
         }
     }
 
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            headline.font(.esyDisplay(34)).tracking(-0.3).fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(message).font(.esy(14)).foregroundStyle(.white.opacity(0.75))
+                .fixedSize(horizontal: false, vertical: true)
+            FlowRow(spacing: 8) { actions }.padding(.top, 8)
+        }
+    }
+
     private var card: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
-                headline.font(.esyDisplay(34)).tracking(-0.3).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                Text(message).font(.esy(14)).foregroundStyle(.white.opacity(0.75))
-                    .fixedSize(horizontal: false, vertical: true)
-                FlowRow(spacing: 8) { actions }.padding(.top, 8)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                words.frame(minWidth: 260, idealWidth: 360, maxWidth: 460, alignment: .leading).layoutPriority(1)
+                SpeakingWave(bars: 26, barWidth: 4, spacing: 5, height: 140, fadeEdges: true)
+                    .frame(minWidth: 120, idealWidth: 160, maxWidth: .infinity)
             }
-            .frame(minWidth: 260, idealWidth: 360, maxWidth: 460, alignment: .leading)
-            .layoutPriority(1)
-            SpeakingWave(bars: 26, barWidth: 4, spacing: 5, height: 140, fadeEdges: true)
-                .frame(minWidth: 120, idealWidth: 160, maxWidth: .infinity)
+            words.frame(maxWidth: .infinity, alignment: .leading) // too narrow for the wave: the words alone
         }
         .padding(34)
         .background { background.clipShape(RoundedRectangle(cornerRadius: 18)).matchedGeometryEffect(id: "hero", in: space) }

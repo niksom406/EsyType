@@ -59,6 +59,12 @@ enum Snapshots {
                               snippets: sampleSnippets(folder), insights: sampleInsights(folder),
                               permissions: permissions, settings: SettingsPresenter(), meeting: MeetingModel(url: historyURL)), NSSize(width: 1440, height: 780), "main-collapsed", folder)
         UserDefaults.standard.set(false, forKey: "sidebarCollapsed")
+        for width in [930.0, 860] { // narrow windows: the numbers stay on the right
+            render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),
+                                  snippets: sampleSnippets(folder), insights: sampleInsights(folder),
+                                  permissions: permissions, settings: SettingsPresenter(), meeting: MeetingModel(url: historyURL)),
+                   NSSize(width: width, height: 700), "main-\(Int(width))", folder)
+        }
         Updates.shared.preview("9.9.9")
         render(MainWindowView(models: models, history: history, dictionary: sampleDictionary(folder),
                               snippets: sampleSnippets(folder), insights: sampleInsights(folder),

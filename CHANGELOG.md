@@ -4,6 +4,11 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-12
+
+### Changed
+- **Dictation page:** your numbers stay on the right at every window size, as in a full-screen window, instead of dropping below the banner. When the window is narrow, the banner hides its wave to make room.
+
 ## [0.7.0] - 2026-12-12
 
 The rest of EsyType for Windows 0.12.0–0.13.2, and the pill over full-screen apps.
