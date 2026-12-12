@@ -4,6 +4,23 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-12
+
+The rest of EsyType for Windows 0.12.0–0.13.2, and the pill over full-screen apps.
+
+### Fixed
+- **Pill over full-screen apps:** the recording pill and the "Meeting finished?" prompt now sit above everything on screen (screen-saver level), so an app's own always-on-top windows can no longer cover them.
+
+### Added
+- **Glow behind the window:** soft blue at the top left and amber at the bottom right, in dark and light; the see-through sidebar and cards pick it up.
+- **Program logos on the Dictation page:** each recent dictation ends with the program's name and icon, read from the app on this Mac (nothing downloaded); a program without an icon shows its first letter.
+
+### Changed
+- **History:** All, Today and This week are one control, set apart from the program filters, which have bigger logos.
+- **Insights:** "This week" is a list of the days so far with bars and numbers; the average sits beside the chart; the last day on the chart says Today.
+- **Style:** each app shows its everyday name with its identifier below, and you can search by either; an app without an icon shows its first letter.
+- **Easier to read:** the faintest text and the red are a little lighter in dark mode.
+
 ## [0.6.0] - 2026-12-10
 
 A sidebar you can hide, a theme picker with icons and larger glass switches, as in EsyType for Windows after 0.11.0.

@@ -696,3 +696,12 @@ Full results: [ESYTYPE_PRODUCTION_READINESS_REPORT.md](Documentation/ESYTYPE_PRO
 - Main window with the sidebar shown and hidden, Settings ▸ General (light) and the welcome guide's appearance step drawn by `--render-snapshots` (throwaway HOME; `sidebarCollapsed` set only there). **Simulated** (render). The slide animation and the tooltips in the running app: **Unverified**.
 - 184/184 pass.
 - Installed as 0.6.0 (20261210.2002); it launched. `EsyType-0.6.0.dmg` SHA-256 `5149752bd7b5ac5fef29bbc9505b973a9e63120a18c2617c082d947d39c0fe93`. **Real device**.
+- Real send to esyai.co.uk/api/contact with the app's `Contact.message`/`send` (reply address test@example.com), 2026-12-10: the website answered with an error, "Failed to send email"; the app showed it as "Couldn’t send: Failed to send email". Fields match the website's own Contact page script. **Real device**; delivery: **not working (website side, cause unknown)**.
+
+## Windows 0.12.0–0.13.2 parity and the pill over full-screen apps, 2026-12-12
+
+- Pill over full-screen apps: could not reproduce at status-bar level (the window server listed the pill on screen above full-screen Claude, TextEdit and a test window). Raised to screen-saver level. With 0.7.0 installed: TextEdit full screen, Right Option held by a synthetic key event while `say` spoke a sentence into the built-in mic; the pill was listed on the full-screen Space at layer 1000, and the sentence was typed into TextEdit word for word. **Real device**. The user's own full-screen app ("Plaud"): **Unverified**.
+- Scratchpad (Windows 0.13.2's bug): same method with EsyType frontmost and a new note focused; "Dictation inserted", the text appeared in the note. **Real device**. The test note was deleted afterwards.
+- Dictation page with program names and logos in the running app: **Real device**. Glow, History filters, Insights week list and average, Style names: `--render-snapshots` (throwaway HOME), dark and light. **Simulated** (render).
+- 184/184 pass.
+- Installed as 0.7.0 (20261212.0310); it launched. `EsyType-0.7.0.dmg` SHA-256 `0951b15896764cb785af98ae5eb47adb76d1745de9ba00df322b1e7cbf03c26d`. **Real device**.

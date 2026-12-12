@@ -420,6 +420,13 @@ private struct DictationHome: View {
                                 .font(.esy(13)).foregroundStyle(Brand.inkTertiary).frame(width: 90, alignment: .leading)
                             Text(entry.text).font(.esy(15)).lineLimit(3).textSelection(.enabled)
                             Spacer(minLength: 0)
+                            if let id = entry.appBundleID, let name = AppInfo.name(id) { // the program you spoke into (Windows 0.13.0)
+                                HStack(spacing: 8) {
+                                    Text(name).font(.esy(13)).foregroundStyle(Brand.inkTertiary).lineLimit(1)
+                                    AppLogo(bundleID: id, name: name, size: 18)
+                                }
+                                .fixedSize()
+                            }
                         }
                         .padding(.horizontal, 28).padding(.vertical, 18)
                     }

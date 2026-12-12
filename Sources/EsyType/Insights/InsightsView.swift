@@ -96,16 +96,21 @@ struct InsightsView: View {
                     RuleMark(y: .value("Average", appeared ? average : 0))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         .foregroundStyle(Brand.inkTertiary)
-                        .annotation(position: .top, alignment: .trailing) {
-                            Text("Average \(Int(average.rounded()).formatted())").font(.esy(10.5)).foregroundStyle(Brand.inkTertiary)
+                        .annotation(position: .trailing, alignment: .center, spacing: 8) {
+                            Text("Average\n\(Int(average.rounded()).formatted())").font(.esy(12)).foregroundStyle(Brand.inkSecondary).fixedSize()
                         }
                 }
             }
             .chartYScale(domain: 0...top) // fixed, so the line rises instead of the axis rescaling
             .chartXAxis {
-                AxisMarks(values: .stride(by: .day, count: range == 7 ? 1 : range == 30 ? 7 : 21)) { _ in
-                    AxisValueLabel(format: range == 7 ? .dateTime.weekday(.abbreviated) : .dateTime.day().month(.abbreviated))
-                        .font(.esy(10.5)).foregroundStyle(Brand.inkTertiary)
+                // counted back from today, so the last label is always "Today"
+                AxisMarks(values: stride(from: 0, to: range, by: range == 7 ? 1 : range == 30 ? 7 : 21)
+                    .map { Calendar.current.date(byAdding: .day, value: -$0, to: today)! }) { value in
+                    AxisValueLabel {
+                        let date = value.as(Date.self) ?? today
+                        Text(date == today ? "Today" : date.formatted(range == 7 ? .dateTime.weekday(.abbreviated) : .dateTime.day().month(.abbreviated)))
+                            .font(.esy(10.5)).foregroundStyle(Brand.inkTertiary)
+                    }
                 }
             }
             .chartYAxis {
@@ -115,6 +120,7 @@ struct InsightsView: View {
                 }
             }
             .frame(height: 180)
+            .padding(.trailing, average > 0 ? 64 : 0) // room for the average beside the bars
             .animation(entrance(0.15, duration: 0.9), value: appeared)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Words per day for the last \(range) days: \(counted(total, "word")), \(counted(active, "active day")), average \(Int(average.rounded())) on active days")
@@ -280,25 +286,23 @@ struct InsightsView: View {
                 Spacer()
                 Text(counted(week.filter { $0 > 0 }.reduce(0, +), "word")).font(.esy(12)).foregroundStyle(Brand.inkTertiary)
             }
-            HStack(alignment: .bottom, spacing: 10) {
-                ForEach(0..<7, id: \.self) { day in
-                    let words = week[day], isToday = day == weekday
-                    VStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 5)
-                            .fill(words < 0 ? AnyShapeStyle(Color.clear) : AnyShapeStyle(Brand.waveBar.opacity(isToday ? 1 : 0.62)))
-                            .overlay(RoundedRectangle(cornerRadius: 5)
-                                .stroke(words < 0 ? Brand.hairline : .clear,
-                                        style: StrokeStyle(lineWidth: 1, dash: words < 0 ? [3] : [])))
-                            .frame(height: words <= 0 ? 6 : max(8, 72 * CGFloat(words) / CGFloat(busiest) * (appeared ? 1 : 0.05)))
-                            .animation(entrance(0.35 + Double(day) * 0.06), value: appeared)
-                            .help(words < 0 ? "" : counted(words, "word"))
-                        Text(["M", "T", "W", "T", "F", "S", "S"][day]).font(.esy(10.5, isToday ? .semibold : .regular))
-                            .foregroundStyle(isToday ? Brand.ink : Brand.inkTertiary)
+            VStack(spacing: 4) { // the days so far, as a list (Windows 0.13.0)
+                ForEach(0...weekday, id: \.self) { day in
+                    let words = max(0, week[day])
+                    HStack(spacing: 12) {
+                        Text(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][day]).font(.esy(13)).foregroundStyle(Brand.inkSecondary)
+                            .frame(width: 36, alignment: .leading)
+                        GeometryReader { geo in
+                            Capsule().fill(Brand.waveFlat)
+                                .frame(width: words == 0 ? 0 : max(6, geo.size.width * CGFloat(words) / CGFloat(busiest) * (appeared ? 1 : 0)))
+                                .animation(entrance(0.35 + Double(day) * 0.06), value: appeared)
+                        }
+                        .frame(height: 6)
+                        Text(words.formatted()).font(.esy(13, .medium)).monospacedDigit().frame(width: 52, alignment: .trailing)
                     }
-                    .frame(maxWidth: .infinity)
+                    .frame(height: 22)
                 }
             }
-            .frame(height: 92, alignment: .bottom)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("This week: " + (0...weekday).map { "\(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][$0]) \(counted(max(0, week[$0]), "word"))" }.joined(separator: ", "))
             Rectangle().fill(Brand.hairline).frame(height: 1)

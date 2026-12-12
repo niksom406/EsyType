@@ -114,7 +114,7 @@ final class MeetingDetector {
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 360, height: 120),
                             styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
         panel.isFloatingPanel = true
-        panel.level = .statusBar
+        panel.level = .screenSaver // above full-screen apps and their own always-on-top windows (status-bar level can sit under them)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.backgroundColor = .clear
         panel.isOpaque = false

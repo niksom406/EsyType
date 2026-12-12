@@ -139,9 +139,8 @@ struct HistoryView: View {
             .sorted { $0.value.count > $1.value.count }.prefix(6).map(\.key)
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip("All", .all)
-                chip("Today", .today)
-                chip("This week", .week)
+                Segmented(selection: $filter.animation(.easeInOut(duration: 0.2)), options: [(.all, "All"), (.today, "Today"), (.week, "This week")])
+                Rectangle().fill(Brand.hairlineStrong).frame(width: 1, height: 20).padding(.horizontal, 4)
                 if history.entries.contains(where: { !$0.inserted }) { chip("Not inserted", .notInserted) }
                 ForEach(apps, id: \.self) { id in
                     chip(HistoryRow.appName(id) ?? id, .app(id), icon: HistoryRow.icon(id))
@@ -154,13 +153,13 @@ struct HistoryView: View {
         let on = filter == value
         return Button { withAnimation(.easeInOut(duration: 0.2)) { filter = value } } label: {
             HStack(spacing: 6) {
-                if let icon { Image(nsImage: icon).resizable().frame(width: 16, height: 16) }
+                if let icon { Image(nsImage: icon).resizable().frame(width: 18, height: 18) }
                 Text(title).font(.esy(13, on ? .semibold : .regular))
             }
-            .padding(.horizontal, 12).frame(height: 32)
+            .padding(.horizontal, 14).frame(height: 36)
             .foregroundStyle(on ? Brand.ink : Brand.inkSecondary)
-            .background(on ? Brand.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Brand.hairlineStrong : Brand.hairline))
+            .background(on ? Brand.accentSoft : .clear, in: Capsule())
+            .overlay(Capsule().stroke(on ? Brand.hairlineStrong : Brand.hairline))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

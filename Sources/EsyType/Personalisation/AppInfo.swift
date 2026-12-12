@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// An app's name and icon from its bundle identifier (never its windows or contents).
 @MainActor
@@ -29,5 +30,26 @@ enum AppInfo {
         let image = NSWorkspace.shared.icon(forFile: url.path)
         icons[bundleID] = image
         return image
+    }
+}
+
+/// The program's own icon, read from the app on this Mac (nothing is downloaded); its first letter when it has none.
+struct AppLogo: View {
+    let bundleID: String
+    var name: String? = nil
+    var size: CGFloat = 18
+
+    var body: some View {
+        Group {
+            if let icon = AppInfo.icon(bundleID) { Image(nsImage: icon).resizable() }
+            else {
+                Text((name ?? AppInfo.displayName(bundleID)).prefix(1).uppercased())
+                    .font(.esy(size * 0.55, .semibold)).foregroundStyle(Brand.inkSecondary)
+                    .frame(width: size, height: size)
+                    .background(Brand.accentSoft, in: RoundedRectangle(cornerRadius: size * 0.25))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }

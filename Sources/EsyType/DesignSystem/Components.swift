@@ -322,10 +322,23 @@ struct WindowBackground: View {
 
     var body: some View {
         if reduceTransparency {
-            Brand.canvas
+            ZStack { Brand.canvas; WindowGlow() }
         } else {
-            ZStack { WindowGlass(); Brand.canvas.opacity(0.62) }
+            ZStack { WindowGlass(); Brand.canvas.opacity(0.62); WindowGlow() }
         }
+    }
+}
+
+/// The window's light (Windows 0.13.0): soft blue at the top left, amber at the bottom right; cards and sidebar let it through.
+struct WindowGlow: View {
+    var body: some View {
+        ZStack {
+            EllipticalGradient(colors: [Color(light: 0xBCD3EA, dark: 0x24476B, lightAlpha: 0.28, darkAlpha: 0.3), .clear],
+                               center: UnitPoint(x: 0.08, y: 0.12), endRadiusFraction: 0.65)
+            EllipticalGradient(colors: [Color(light: 0xEFD6BD, dark: 0x6A4626, lightAlpha: 0.28, darkAlpha: 0.26), .clear],
+                               center: UnitPoint(x: 0.9, y: 0.88), endRadiusFraction: 0.6)
+        }
+        .allowsHitTesting(false)
     }
 }
 

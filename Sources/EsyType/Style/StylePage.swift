@@ -78,7 +78,7 @@ struct StylePage: View {
     // MARK: Apps
 
     private var appsCard: some View {
-        let rules = settings.apps.filter { query.isEmpty || name($0.app).localizedStandardContains(query) }
+        let rules = settings.apps.filter { query.isEmpty || name($0.app).localizedStandardContains(query) || $0.app.localizedStandardContains(query) }
         return SectionCard(title: "Apps", count: settings.apps.count) { EmptyView() } content: {
             SearchField(prompt: "Search apps", text: $query)
             VStack(spacing: 0) {
@@ -88,9 +88,9 @@ struct StylePage: View {
                         appIcon(rule.app)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(name(rule.app)).font(.esy(15, .semibold))
-                            if AppInfo.name(rule.app) == nil {
-                                Text("Not installed").font(.esy(11.5)).foregroundStyle(Brand.inkTertiary)
-                            }
+                            // everyday name above, identifier below (Windows 0.13.1)
+                            Text(AppInfo.name(rule.app) == nil ? "\(rule.app) · not installed" : rule.app)
+                                .font(.esy(11.5)).foregroundStyle(Brand.inkTertiary).lineLimit(1).truncationMode(.middle)
                         }
                         Spacer()
                         Picker("Style for \(name(rule.app))", selection: binding(for: rule.app)) {
@@ -141,14 +141,7 @@ struct StylePage: View {
 
     private func name(_ app: String) -> String { AppInfo.displayName(app) }
 
-    private func appIcon(_ app: String) -> some View {
-        Group {
-            if let icon = AppInfo.icon(app) { Image(nsImage: icon).resizable() }
-            else { Image(systemName: "app.dashed").resizable().foregroundStyle(Brand.inkTertiary) }
-        }
-        .frame(width: 28, height: 28)
-        .accessibilityHidden(true)
-    }
+    private func appIcon(_ app: String) -> some View { AppLogo(bundleID: app, name: name(app), size: 28) }
 
     private func binding(for app: String) -> Binding<WritingStyle> {
         Binding(get: { settings.style(for: app) }, set: { style in

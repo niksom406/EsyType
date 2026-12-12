@@ -101,7 +101,7 @@ enum Snapshots {
 
     private static func render(_ view: some View, _ size: NSSize, _ name: String, _ folder: URL) {
         capture(NSHostingView(rootView: view.frame(width: size.width, height: size.height)
-            .background(Brand.canvas).environment(\.esyGlassFallback, true)),
+            .background(ZStack { Brand.canvas; WindowGlow() }).environment(\.esyGlassFallback, true)),
                 size, name, folder)
     }
 

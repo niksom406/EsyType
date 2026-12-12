@@ -22,7 +22,7 @@ enum Brand {
     static let hairlineStrong = Color(light: 0x15121C, dark: 0xFFFFFF, lightAlpha: 0.22, darkAlpha: 0.22)
     static let ink = Color(light: 0x15121C, dark: 0xFFFFFF)
     static let inkSecondary = Color(light: 0x15121C, dark: 0xFFFFFF, lightAlpha: 0.74, darkAlpha: 0.76)
-    static let inkTertiary = Color(light: 0x15121C, dark: 0xFFFFFF, lightAlpha: 0.64, darkAlpha: 0.54) // 4.5:1 on every light surface
+    static let inkTertiary = Color(light: 0x15121C, dark: 0xFFFFFF, lightAlpha: 0.64, darkAlpha: 0.62) // 4.5:1 on every surface, the see-through cards included
 
     // The primary button: black with white text in light, white with black text in dark (no violet since 0.5.0).
     static let accent = Color(light: 0x1D1D1F, dark: 0xF5F5F7)
@@ -50,7 +50,7 @@ enum Brand {
                                 Color(light: 0xD0893C, dark: 0xDFA164)]
 
     // Meaning (--ok, --warn, --rec). Text-safe contrast in both themes.
-    static let recording = Color(light: 0xDC2626, dark: 0xEF4444)
+    static let recording = Color(light: 0xDC2626, dark: 0xFB8A8A)
     static let success = Color(light: 0x15803D, dark: 0x4ADE80)
     static let warning = Color(light: 0x8A5206, dark: 0xF2B04A)
 }
