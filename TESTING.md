@@ -718,3 +718,9 @@ Full results: [ESYTYPE_PRODUCTION_READINESS_REPORT.md](Documentation/ESYTYPE_PRO
 - Windows 0.14.0 checked line by line: kept recordings, Try again, meeting Retry and their wording not ported (ADR-44).
 - 185/185 pass.
 - Installed as 0.7.2 (20261213.0254); it launched. `EsyType-0.7.2.dmg` SHA-256 `5c06ec38585cfc1c451c88d0e8361e11a72c031ba76771420684e09043c620d0`. **Real device**.
+
+## App icon from EsyType for Windows, 2026-12-13
+
+- `Scripts/make-icon.swift` now draws Windows' `scripts/make-icons.py` variant B on Apple's 1024 grid (824 tile, 100 margin). The 256 px and 32 px frames compared by eye with Windows' shipped `128x128.png`: same bars, colours and fade. **Simulated** (render).
+- Installed as 0.7.3 (20261213.0320); `NSWorkspace.icon(forFile:)` for /Applications/EsyType.app returns the new icon (macOS 26 adds its glass edge). **Real device**. Dock and Finder by eye: **Unverified**.
+- `EsyType-0.7.3.dmg` SHA-256 `7319bd78a2b0f1f84ac0c48978431313e32013e28959d73c687a36fe16e74ffa`. **Real device**.

@@ -4,6 +4,11 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-13
+
+### Changed
+- **New app icon, the same as EsyType for Windows:** a black rounded tile with thin bars in the recording pill's colours (amber, white, blue), fading towards the edges. Small sizes get fewer, thicker bars so they stay sharp. Drawn by `Scripts/make-icon.swift`; the README logo uses it too.
+
 ## [0.7.2] - 2026-12-13
 
 ### Changed
