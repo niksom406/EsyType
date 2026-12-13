@@ -465,6 +465,14 @@ System SQLite, WAL, files `0600`, columns id, created_at, text, language, durati
 - **Downsides:** the pill-glass and volume sliders and the segmented controls stay native macOS controls (macOS 26 already draws them as Liquid Glass); the slider fill is not the wave. `Brand.accent` now means the black/white primary, so any new violet-era code that put white text on it would be wrong (`Brand.onAccent`).
 - **Migration:** none; colours and fonts only.
 
+### ADR-44: Windows 0.14.0 kept recordings not ported (2026-12-13)
+
+- **Problem:** EsyType for Windows 0.14.0 writes each dictation's recording to disk from transcription until its text is in History, so a crash or failure can be offered as Try again / Discard; failed meeting pieces keep their audio for Retry. The Mac never writes dictation audio to disk, and this project's rule is "never store raw audio unless the user opts in".
+- **Options:** (a) keep the Mac rule and port nothing that needs kept audio; (b) port it behind an opt-in switch, off by default; (c) port it as on Windows and change the rule.
+- **Choice:** (a), the owner's choice (13 Dec 2026). Windows 0.14.0's wording changes only describe kept recordings, so the Mac's own wording ("audio is never saved") stays.
+- **Downsides:** a dictation whose transcription fails or that is cut off by a crash is lost, as before; the pill says so at the time.
+- **Migration:** none. (b) remains possible later as its own release.
+
 ### ADR-9: Optional LLM refinement deferred to Phase 8
 
 - Candidates (to be researched then): llama.cpp with a small instruct model (1–4B, GGUF). This would be a second runtime and a large download, so it's kept out of the MVP. The original transcript is always kept.

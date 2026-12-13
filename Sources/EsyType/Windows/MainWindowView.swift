@@ -311,6 +311,7 @@ private struct DictationHome: View {
                 hero
                 numbers.frame(width: 280)
             }
+            .fixedSize(horizontal: false, vertical: true) // both cards as tall as the taller one (Windows 0.13)
             recent
         }
     }
@@ -330,7 +331,7 @@ private struct DictationHome: View {
     /// The shared page banner (no ✕ here: this is home).
     private var hero: some View {
         PageHero("dictation", headline: Text("Your voice, typed anywhere"),
-                 message: shortcutLine, dismissible: false) {
+                 message: shortcutLine, dismissible: false, fillHeight: true) {
             HeroButton("Set your style") { open(.style) }
         }
     }
@@ -352,16 +353,20 @@ private struct DictationHome: View {
             .onTapGesture { open(.insights) }
             .accessibilityAddTraits(.isButton)
             .accessibilityHint("Opens Insights")
-            Button { open(.dictionary) } label: {
-                VStack(spacing: 0) {
-                    keyValue("Dictionary words", dictionary.dictionary.activeCount)
-                    keyValue("Snippets", snippets.library.activeCount)
+            Spacer(minLength: 0)
+            Button { open(.dictionary) } label: { // "Your words", as on Windows
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Your words").font(.esy(17, .semibold))
+                    Text("\(dictionary.dictionary.activeCount) in your dictionary · \(snippets.library.activeCount) \(snippets.library.activeCount == 1 ? "snippet" : "snippets")")
+                        .font(.esy(13)).foregroundStyle(Brand.inkSecondary)
                 }
-                .padding(.horizontal, 24).padding(.bottom, 20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24).padding(.bottom, 22)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .esyGlassCard(cornerRadius: 20, padded: false)
     }
 
@@ -377,15 +382,6 @@ private struct DictationHome: View {
         .padding(.bottom, 14)
         .overlay(alignment: .bottom) { Rectangle().fill(Brand.hairline).frame(height: 1) }
         .padding(.bottom, 14)
-    }
-
-    private func keyValue(_ label: String, _ value: Int) -> some View {
-        HStack {
-            Text(label).foregroundStyle(Brand.inkSecondary)
-            Spacer()
-            Text(value.formatted()).fontWeight(.medium).monospacedDigit()
-        }
-        .font(.esy(13)).padding(.vertical, 5)
     }
 
     /// Recent dictations grouped by day, newest first.

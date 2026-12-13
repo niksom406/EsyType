@@ -4,6 +4,17 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-13
+
+### Changed
+- **Dictation page, as on Windows:** the banner is as tall as your numbers beside it, with its words and wave centred, and the wave now shows whenever the banner is about 450 pt wide or more (it was hidden in a normal-sized window). The numbers card ends with **Your words** ("14 in your dictionary · 3 snippets"), which opens Dictionary.
+
+### Added
+- **Help & contact ▸ Email instead:** opens a new email to info@esyai.co.uk in your mail app with your message and, for a problem, the problem report, for you to send. For when sending through the website does not work.
+
+### Not ported
+- EsyType for Windows 0.14.0 keeps a dictation's recording on disk for Try again. On the Mac audio is still never written to disk (ADR-44, owner's choice).
+
 ## [0.7.1] - 2026-12-12
 
 ### Changed

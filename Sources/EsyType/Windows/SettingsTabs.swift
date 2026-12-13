@@ -571,7 +571,7 @@ private struct HelpTab: View {
     var body: some View {
         SettingsCard(title: "Contact EsyAI") {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Report a problem, ask a question or suggest an idea. Your message goes to EsyAI (info@esyai.co.uk) through the EsyAI website, and the reply comes to your email. EsyType sends what you write here only when you press Send.")
+                Text("Report a problem, ask a question or suggest an idea. Your message goes to EsyAI (info@esyai.co.uk) through the EsyAI website, and the reply comes to your email. EsyType sends what you write here only when you press Send. Email instead opens the same message in your mail app, for you to send.")
                     .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
                 Picker("What is it about?", selection: $topic) {
                     ForEach(Contact.topics, id: \.0) { Text($0.1).tag($0.0) }
@@ -595,6 +595,11 @@ private struct HelpTab: View {
                 if topic == "problem" { Toggle("Include the problem report (shown below)", isOn: $attach).font(.esy(13)) }
                 HStack(spacing: 12) {
                     AccentButton(title: sending ? "Sending…" : "Send", enabled: !sending, action: send)
+                    PillButton(title: "Email instead", systemImage: "envelope") { // opens a draft in Mail; you send it
+                        NSWorkspace.shared.open(Contact.email(topic: topic, text: text, report: topic == "problem" && attach ? report : nil,
+                                                              version: AboutTab.release))
+                    }
+                    .help("Opens a new email to info@esyai.co.uk in your mail app, with your message and the problem report")
                     Text(result).font(.esy(12.5)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.updatesFrequently)
                 }

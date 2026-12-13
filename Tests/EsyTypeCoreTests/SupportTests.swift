@@ -30,3 +30,11 @@ import Testing
         #expect(throws: Contact.Invalid.self) { try Contact.message(name: name, email: email, topic: topic, text: text, report: nil, version: "0") }
     }
 }
+
+@Test func contactEmailIsAMailtoWithTheTextKeptWhole() throws {
+    let url = Contact.email(topic: "problem", text: " A & B = C+D? ", report: "report", version: "0.7.2")
+    let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+    #expect(parts.scheme == "mailto" && parts.path == "info@esyai.co.uk")
+    let items = Dictionary(uniqueKeysWithValues: (parts.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+    #expect(items == ["subject": "EsyType for Mac 0.7.2 · Report a problem", "body": "A & B = C+D?\n\n----------\nreport"])
+}

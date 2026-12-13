@@ -70,6 +70,16 @@ public enum Contact {
                 "email": email, "service": "other", "message": body]
     }
 
+    /// The same message as an email to info@esyai.co.uk, for the Mail app (when the website can't take it).
+    /// Every character but letters and digits is percent-encoded, so "&", "=" and "+" in the text stay text.
+    public static func email(topic: String, text: String, report: String?, version: String) -> URL {
+        let subject = "EsyType for Mac \(version) · " + (topics.first { $0.0 == topic }?.1 ?? "Message")
+        var body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let report { body += "\n\n----------\n" + report }
+        let encode = { (value: String) in value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "" }
+        return URL(string: "mailto:info@esyai.co.uk?subject=\(encode(subject))&body=\(encode(body))")!
+    }
+
     /// Posts the message; the error is what the form shows.
     public static func send(_ message: [String: String], to url: URL = url) async throws {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)

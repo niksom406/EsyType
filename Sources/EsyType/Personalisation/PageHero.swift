@@ -8,17 +8,19 @@ struct PageHero<Actions: View>: View {
     let headline: Text
     let message: String
     var dismissible = true
+    var fillHeight = false
     @ViewBuilder let actions: Actions
     @AppStorage private var dismissed: Bool
     @Namespace private var space
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(_ id: String, title: String? = nil, headline: Text, message: String,
-         dismissible: Bool = true, @ViewBuilder actions: () -> Actions) {
+         dismissible: Bool = true, fillHeight: Bool = false, @ViewBuilder actions: () -> Actions) {
         self.title = title
         self.headline = headline
         self.message = message
         self.dismissible = dismissible
+        self.fillHeight = fillHeight
         self.actions = actions()
         _dismissed = AppStorage(wrappedValue: false, "hero.dismissed.\(id)")
     }
@@ -84,12 +86,14 @@ struct PageHero<Actions: View>: View {
     private var card: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 0) {
-                words.frame(minWidth: 260, idealWidth: 360, maxWidth: 460, alignment: .leading).layoutPriority(1)
+                // ideal = min, so the wave stays from about 450 pt wide (Dictation beside its numbers)
+                words.frame(minWidth: 260, idealWidth: 260, maxWidth: 460, alignment: .leading).layoutPriority(1)
                 SpeakingWave(bars: 26, barWidth: 4, spacing: 5, height: 140, fadeEdges: true)
-                    .frame(minWidth: 120, idealWidth: 160, maxWidth: .infinity)
+                    .frame(minWidth: 120, idealWidth: 120, maxWidth: .infinity)
             }
             words.frame(maxWidth: .infinity, alignment: .leading) // too narrow for the wave: the words alone
         }
+        .frame(maxHeight: fillHeight ? .infinity : nil) // Dictation: as tall as the numbers beside it
         .padding(34)
         .background { background.clipShape(RoundedRectangle(cornerRadius: 18)).matchedGeometryEffect(id: "hero", in: space) }
         .overlay(alignment: .topTrailing) { if dismissible { toggle.padding(18) } }

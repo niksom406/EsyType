@@ -710,3 +710,11 @@ Full results: [ESYTYPE_PRODUCTION_READINESS_REPORT.md](Documentation/ESYTYPE_PRO
 
 - `--render-snapshots` now also draws the main window at 930 and 860 pt wide (throwaway HOME): numbers on the right, banner without its wave. **Simulated** (render). Installed locally as 0.7.1 (20261212.1333); the live window (on another Space) showed the same layout. **Real device**.
 - `EsyType-0.7.1.dmg` SHA-256 `3b4bf3eced632fa3ca7789864833fea3ac4d275f3ad9487c0b57b4ba2a28a80a`. **Real device**.
+
+## Dictation banner height and wave, Email instead, 2026-12-13
+
+- Dictation page drawn by `--render-snapshots` (throwaway HOME) at full size, 930 and 860 pt: banner and numbers card the same height at every size; wave shown at full size, hidden at 930 and 860 (banner under about 450 pt). The owner's screenshot had a banner about 575 pt wide, which now has room for the wave. **Simulated** (render). Live window: **Unverified**.
+- `Contact.email` builds `mailto:info@esyai.co.uk` with subject and body, "&", "=" and "+" kept as text (unit test). That Mail opens the draft: **Unverified** (no email sent).
+- Windows 0.14.0 checked line by line: kept recordings, Try again, meeting Retry and their wording not ported (ADR-44).
+- 185/185 pass.
+- Installed as 0.7.2 (20261213.0254); it launched. `EsyType-0.7.2.dmg` SHA-256 `5c06ec38585cfc1c451c88d0e8361e11a72c031ba76771420684e09043c620d0`. **Real device**.
