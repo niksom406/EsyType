@@ -1,4 +1,4 @@
-// Draws the EsyType app icon, the same design as EsyType for Windows (its scripts/make-icons.py, variant B), and
+// Draws the EsyType app icon, the same design as EsyType for Windows (its scripts/make-icons.py, variant A: src-tauri/icons/128x128.png), and
 // writes Resources/AppIcon.icns. Usage: swift Scripts/make-icon.swift   (run from the project root)
 import AppKit
 
@@ -7,8 +7,7 @@ func rgb(_ hex: Int, _ alpha: CGFloat = 1) -> NSColor {
 }
 
 /// Bars as Windows draws them on its full tile, in tile units (1 = the tile's width): (x, width, height, opacity).
-/// Each size is drawn for its own size: five thick bars on whole pixels at 24 px and below, nine bars up to 48 px,
-/// fifteen thin bars fading towards the edges above that.
+/// Each size is drawn for its own size: five thick bars on whole pixels at 24 px and below, nine bars above that.
 func bars(tile: CGFloat) -> [(CGFloat, CGFloat, CGFloat, CGFloat)] {
     if tile <= 24 {
         let w: CGFloat = tile <= 16 ? 2 : 3, pitch: CGFloat = tile <= 16 ? 3 : 4
@@ -17,14 +16,8 @@ func bars(tile: CGFloat) -> [(CGFloat, CGFloat, CGFloat, CGFloat)] {
             ((x0 + CGFloat(i) * pitch) / tile, w / tile, max(w, (h * tile).rounded()) / tile, 1)
         }
     }
-    if tile <= 48 {
-        return [208, 288, 424, 570, 636, 570, 424, 288, 208].enumerated().map { i, h in
-            ((512 - 27 + CGFloat(i - 4) * 88) / 1024, 54 / 1024, CGFloat(h) / 1024, 1)
-        }
-    }
-    return (0..<15).map { i in
-        let env = cos(CGFloat(i - 7) / 7 * .pi / 2)
-        return ((512 - 15 + CGFloat(i - 7) * 52) / 1024, 30 / 1024, (180 + 480 * env) / 1024, 0.35 + 0.65 * env)
+    return [208, 288, 424, 570, 636, 570, 424, 288, 208].enumerated().map { i, h in // Windows' 128x128.png, the README logo
+        ((512 - 27 + CGFloat(i - 4) * 88) / 1024, 54 / 1024, CGFloat(h) / 1024, 1)
     }
 }
 

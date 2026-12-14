@@ -4,6 +4,12 @@ All notable changes to EsyType are documented here. Format: Keep a Changelog. Ve
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-13
+
+### Changed
+- **App icon, as in the EsyType for Windows README:** nine thick bars in amber, white and blue on a black tile (0.7.3 had used Windows' thinner 15-bar variant by mistake). README logo too.
+- **Settings, as on Windows:** each card's title is inside the card. Shortcuts has a **Shortcuts** card (Start / stop, Undo last dictation, Paste last again, "Esc always cancels a dictation") and a **One key** card (Push to talk on one key, Double-tap for hands-free). Recording's first card is **Microphone**; Speech has **Language** and a **Text** card pointing to Style; Permissions has a titled card; General lists About you before Startup. History & Privacy opens with "Nothing leaves this Mac." The Mac-only parts (Connections, screen sharing, typing speed) stay.
+
 ## [0.7.3] - 2026-12-13
 
 ### Changed

@@ -17,7 +17,7 @@ struct RecordingTab: View {
     private var missing: Bool { !microphoneUID.isEmpty && !microphones.inputs.contains { $0.uid == microphoneUID } }
 
     var body: some View {
-        SettingsCard {
+        SettingsCard(title: "Microphone") {
             SettingRow(title: "Microphone",
                        detail: missing ? "That microphone isn’t connected. EsyType uses the system default until it’s back." : "Built-in is usually best.",
                        warning: missing) {

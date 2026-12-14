@@ -121,13 +121,15 @@ struct SettingsCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let title { Eyebrow(title).padding(.leading, 4) }
-            VStack(alignment: .leading, spacing: 0) { content }
-                .frame(maxWidth: .infinity, alignment: .leading) // every card is full width, text-only ones too
-                .padding(.horizontal, 22).padding(.vertical, 4)
-                .esyGlassCard(cornerRadius: 20, padded: false)
+        VStack(alignment: .leading, spacing: 0) {
+            if let title { // inside the card, as on Windows
+                Text(title).font(.esy(17, .semibold)).accessibilityAddTraits(.isHeader).padding(.top, 20).padding(.bottom, 2)
+            }
+            content
         }
+        .frame(maxWidth: .infinity, alignment: .leading) // every card is full width, text-only ones too
+        .padding(.horizontal, 22).padding(.vertical, 4)
+        .esyGlassCard(cornerRadius: 20, padded: false)
     }
 }
 
@@ -208,6 +210,18 @@ private struct GeneralTab: View {
             .padding(.vertical, 16)
             .onChange(of: appearance) { Appearance.apply() }
         }
+        SettingsCard(title: "About you") {
+            SettingRow(title: "Your name", detail: "Optional. Stored only on this Mac.") {
+                TextField("Your name", text: $userName, prompt: Text("Optional")).frame(width: 220).accessibilityLabel("Your name")
+            }
+            RowDivider()
+            SettingRow(title: "Your typing speed", detail: "Insights uses it to work out the time you save.") {
+                HStack(spacing: 8) {
+                    Text("\(Int(typingWPM)) wpm").font(.esy(13)).monospacedDigit().accessibilityHidden(true)
+                    Stepper("Typing speed \(Int(typingWPM)) words a minute", value: $typingWPM, in: 10...150, step: 5)
+                }
+            }
+        }
         SettingsCard(title: "Startup and screen sharing") {
             SettingToggle(title: "Open at login", detail: loginError ?? "Start EsyType when you log in, ready in the menu bar.",
                           isOn: $openAtLogin)
@@ -225,18 +239,6 @@ private struct GeneralTab: View {
             SettingToggle(title: "Hide the recording pill from screen sharing",
                           detail: "People watching your screen won’t see it.", isOn: $hideFromCapture)
         }
-        SettingsCard(title: "About you") {
-            SettingRow(title: "Your name", detail: "Optional. Stored only on this Mac.") {
-                TextField("Your name", text: $userName, prompt: Text("Optional")).frame(width: 220).accessibilityLabel("Your name")
-            }
-            RowDivider()
-            SettingRow(title: "Your typing speed", detail: "Insights uses it to work out the time you save.") {
-                HStack(spacing: 8) {
-                    Text("\(Int(typingWPM)) wpm").font(.esy(13)).monospacedDigit().accessibilityHidden(true)
-                    Stepper("Typing speed \(Int(typingWPM)) words a minute", value: $typingWPM, in: 10...150, step: 5)
-                }
-            }
-        }
     }
 }
 
@@ -246,24 +248,27 @@ struct ShortcutsTab: View {
     @AppStorage(Pref.doubleTap) private var doubleTap = true
 
     var body: some View {
-        SettingsCard {
-            SettingRow(title: "Push to talk", detail: "Hold and speak; let go to type. Needs Input Monitoring. Pressed with other keys, it works as usual.") {
-                Picker("Push to talk", selection: $holdKey) { ForEach(HoldKey.allCases) { Text($0.title).tag($0) } }.fixedSize()
+        SettingsCard(title: "Shortcuts") {
+            SettingRow(title: "Start / stop") {
+                Picker("Start / stop", selection: $toggle) { ForEach(ToggleShortcut.allCases) { Text($0.title).tag($0) } }.fixedSize()
             }
-            RowDivider()
-            SettingRow(title: "Hands-free", detail: "Press once to start and again to stop.") {
-                Picker("Hands-free", selection: $toggle) { ForEach(ToggleShortcut.allCases) { Text($0.title).tag($0) } }.fixedSize()
-            }
-            RowDivider()
-            SettingToggle(title: "Double-tap for hands-free", detail: "Tap the push-to-talk key twice to keep listening; tap it once to stop.", isOn: $doubleTap)
-                .disabled(holdKey == .off)
-        }
-        SettingsCard(title: "Always on") {
-            SettingRow(title: "Cancel while recording", detail: "Nothing is typed.") { KeyCap("Esc") }
-            RowDivider()
-            SettingRow(title: "Paste last transcript", detail: "Types your last dictation again.") { KeyCap("⌃⌘V") }
             RowDivider()
             SettingRow(title: "Undo last dictation", detail: "Only while the text is unchanged.") { KeyCap("⌃⌘Z") }
+            RowDivider()
+            SettingRow(title: "Paste last again", detail: "Types your last dictation again.") { KeyCap("⌃⌘V") }
+            HStack(spacing: 6) {
+                KeyCap("Esc")
+                Text("always cancels a dictation.").font(.esy(12.5)).foregroundStyle(Brand.inkSecondary)
+            }
+            .padding(.top, 4).padding(.bottom, 18)
+        }
+        SettingsCard(title: "One key") {
+            SettingRow(title: "Push to talk on one key", detail: "Hold it and speak; let go to type. Needs Input Monitoring. Pressed with other keys, it works as usual.") {
+                Picker("Push to talk on one key", selection: $holdKey) { ForEach(HoldKey.allCases) { Text($0.title).tag($0) } }.fixedSize()
+            }
+            RowDivider()
+            SettingToggle(title: "Double-tap for hands-free", detail: "Tap the key twice quickly to start; tap it once to stop and type.", isOn: $doubleTap)
+                .disabled(holdKey == .off)
         }
     }
 }
@@ -275,7 +280,7 @@ struct SpeechTab: View {
     @AppStorage(Pref.translate) private var translate = false
 
     var body: some View {
-        SettingsCard {
+        SettingsCard(title: "Language") {
             SettingRow(title: "Model", detail: models.activeModel.map { "Using \($0.name) · \($0.quantisation). Download more in Models." }
                        ?? "No model installed yet. Download one in Models.") {
                 Picker("Model", selection: $modelID) {
@@ -295,8 +300,10 @@ struct SpeechTab: View {
             RowDivider()
             SettingToggle(title: "Translate to English", detail: "Speak any language; English is typed.", isOn: $translate)
         }
-        Text("Filler words, repeats, punctuation and per-app style are in EsyType ▸ Style.")
-            .font(.esy(12)).foregroundStyle(Brand.inkTertiary).padding(.leading, 4)
+        SettingsCard(title: "Text") {
+            Text("Clean or Verbatim, Clean’s options and per-app style are on the Style page.")
+                .font(.esy(12.5)).foregroundStyle(Brand.inkSecondary).padding(.top, 6).padding(.bottom, 18)
+        }
     }
 }
 
@@ -312,6 +319,12 @@ private struct PrivacyTab: View {
     private var dataFolder: URL { models.deletingLastPathComponent() }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) { // the statement above the cards, as on Windows
+            Text("Nothing leaves this Mac.").font(.esyDisplay(24)).tracking(-0.6).accessibilityAddTraits(.isHeader)
+            Text("No account, no cloud, no analytics. Your voice is turned into text on this Mac and never recorded to disk; History, Dictionary, Snippets and notes stay in EsyType’s folder until you delete them.")
+                .font(.esy(12.5)).foregroundStyle(Brand.inkSecondary).frame(maxWidth: 620, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.leading, 4).padding(.bottom, 4)
         SettingsCard(title: "Data and privacy") {
             Label("Dictation runs on this Mac. Your voice is never recorded to disk, and nothing you say or write is sent anywhere.", systemImage: "lock.fill")
                 .font(.esy(13)).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
@@ -507,7 +520,7 @@ struct PermissionsTab: View {
     let permissions: Permissions
 
     var body: some View {
-        SettingsCard {
+        SettingsCard(title: "Permissions") {
             PermissionRow(title: "Microphone", detail: "Hears you only while you dictate or transcribe a meeting",
                           granted: permissions.microphone == .allowed,
                           action: { Task { await permissions.requestMicrophone() } })

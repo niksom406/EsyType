@@ -724,3 +724,11 @@ Full results: [ESYTYPE_PRODUCTION_READINESS_REPORT.md](Documentation/ESYTYPE_PRO
 - `Scripts/make-icon.swift` now draws Windows' `scripts/make-icons.py` variant B on Apple's 1024 grid (824 tile, 100 margin). The 256 px and 32 px frames compared by eye with Windows' shipped `128x128.png`: same bars, colours and fade. **Simulated** (render).
 - Installed as 0.7.3 (20261213.0320); `NSWorkspace.icon(forFile:)` for /Applications/EsyType.app returns the new icon (macOS 26 adds its glass edge). **Real device**. Dock and Finder by eye: **Unverified**.
 - `EsyType-0.7.3.dmg` SHA-256 `7319bd78a2b0f1f84ac0c48978431313e32013e28959d73c687a36fe16e74ffa`. **Real device**.
+
+## Settings and icon as on Windows, 2026-12-13
+
+- Icon: Windows' README logo (`src-tauri/icons/128x128.png`, nine bars) and the Mac 512 px frame compared side by side: same bars, gradient and proportions; the Mac tile sits on Apple's 824-of-1024 grid. **Simulated** (render).
+- Settings ▸ Shortcuts, General, Speech, Help & contact, History & Privacy drawn by `--render-snapshots` (throwaway HOME) and compared with Windows' `docs/images/settings-0.13.2.png` and `src/settings.tsx`. **Simulated** (render). Live window: **Unverified**.
+- 185/185 pass.
+- Installed as 0.7.4 (20261213.0416); it launched, and macOS returns the nine-bar icon for /Applications/EsyType.app. **Real device**.
+- `EsyType-0.7.4.dmg` SHA-256 `d1c58850d2258688bdcb26968fdc4b1d5f189376d13ec5be272a59b864b8f41d`. **Real device**.
